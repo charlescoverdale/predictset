@@ -1,5 +1,9 @@
 # predictset (development version)
 
+* README: removed links on 14 author names in the References section whose
+  Google Scholar profile IDs returned HTTP 404 (flagged by the CRAN incoming
+  URL check). The names stay as plain text; working profile links are kept.
+
 * `print()` and `summary()` list the class labels as values
   (`"a", "b" and "c"`) rather than as one quoted string.
 
