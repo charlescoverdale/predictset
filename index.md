@@ -11,9 +11,6 @@ stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://
 [![License:
 MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-A technical working paper for this package can be found
-[here](https://charlescoverdale.github.io/files/coverdale_predictset_2026.pdf).
-
 **predictset** is an R package for model-agnostic conformal prediction
 and distribution-free uncertainty quantification. It constructs
 prediction intervals (regression) and prediction sets (classification)

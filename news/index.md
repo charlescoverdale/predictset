@@ -2,6 +2,10 @@
 
 ## predictset (development version)
 
+- README: removed the link to the technical working paper, which was
+  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
+  returns HTTP 404.
+
 - README: removed links on 14 author names in the References section
   whose Google Scholar profile IDs returned HTTP 404 (flagged by the
   CRAN incoming URL check). The names stay as plain text; working

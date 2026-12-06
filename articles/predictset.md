@@ -198,8 +198,8 @@ print(comp)
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.89, mean width = 3.388, time = 0.002s
-#> • cv: coverage = 0.89, mean width = 3.308, time = 0.032s
-#> • jackknife: coverage = 0.89, mean width = 3.335, time = 0.573s
+#> • cv: coverage = 0.89, mean width = 3.308, time = 0.035s
+#> • jackknife: coverage = 0.89, mean width = 3.335, time = 0.67s
 ```
 
 ## Choosing a method
