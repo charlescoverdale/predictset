@@ -1,8 +1,6 @@
 # predictset
 [![CRAN status](https://www.r-pkg.org/badges/version/predictset)](https://CRAN.R-project.org/package=predictset) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/predictset)](https://CRAN.R-project.org/package=predictset) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/predictset)](https://CRAN.R-project.org/package=predictset) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-A technical working paper for this package can be found [here](https://charlescoverdale.github.io/files/coverdale_predictset_2026.pdf).
-
 **predictset** is an R package for model-agnostic conformal prediction and distribution-free uncertainty quantification. It constructs prediction intervals (regression) and prediction sets (classification) with finite-sample coverage guarantees - no distributional assumptions required. Pass a formula, a fitted `lm`, `glm` or `ranger`, or wrap anything else (xgboost, keras, lightgbm) with `make_model()`.
 
 ## Installation
