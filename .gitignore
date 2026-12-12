@@ -12,3 +12,11 @@ paper/rj/*.bbl
 paper/rj/*.blg
 paper/rj/*.out
 paper/rj_submit/predictset.log
+.DS_Store
+paper/**/*.log
+paper/**/*.aux
+paper/**/*.out
+paper/**/*.blg
+paper/**/*.fls
+paper/**/*.fdb_latexmk
+paper/**/*.synctex.gz
