@@ -2,7 +2,7 @@
 
 > Implements conformal prediction methods for constructing prediction intervals (regression) and prediction sets (classification) with finite-sample coverage guarantees.
 
-- Version: 0.4.0
+- Version: 0.4.0.9000
 - Install: `install.packages("predictset")`
 - CRAN: https://CRAN.R-project.org/package=predictset
 - GitHub: https://github.com/charlescoverdale/predictset
@@ -34,7 +34,13 @@ conformal_aci(y_pred, y_true, alpha = 0.1, gamma = 0.005)
 
 **Returns**
 
-A list with components: lowerNumeric vector of lower bounds. upperNumeric vector of upper bounds. coveredLogical vector indicating whether each interval covered the true value. alphasNumeric vector of the adapted alpha values at each step. coverageOverall empirical coverage.
+A list with components:
+
+- `lower`: Numeric vector of lower bounds.
+- `upper`: Numeric vector of upper bounds.
+- `covered`: Logical vector indicating whether each interval covered the true value.
+- `alphas`: Numeric vector of the adapted alpha values at each step.
+- `coverage`: Overall empirical coverage.
 
 **Example**
 
@@ -217,7 +223,13 @@ conformal_compare(
 
 **Returns**
 
-A `predictset_compare` object (a data frame) with columns: methodCharacter. The method name. coverageNumeric. Empirical coverage on `y_new`. mean_widthNumeric. Mean interval width. median_widthNumeric. Median interval width. time_secondsNumeric. Elapsed time in seconds.
+A `predictset_compare` object (a data frame) with columns:
+
+- `method`: Character. The method name.
+- `coverage`: Numeric. Empirical coverage on `y_new`.
+- `mean_width`: Numeric. Mean interval width.
+- `median_width`: Numeric. Median interval width.
+- `time_seconds`: Numeric. Elapsed time in seconds.
 
 **Example**
 
@@ -446,7 +458,19 @@ conformal_lac(
 
 **Returns**
 
-A `predictset_class` object with components: setsA list of character vectors, one per new observation. probsA list of named numeric vectors with predicted probabilities for included classes. alphaThe miscoverage level used. methodCharacter string `"lac"`. scoresNumeric vector of calibration scores. quantileThe conformal quantile used. classesCharacter vector of all class labels. n_calNumber of calibration observations. n_trainNumber of training observations. fitted_modelThe fitted model object. modelThe `predictset_model` specification.
+A `predictset_class` object with components:
+
+- `sets`: A list of character vectors, one per new observation.
+- `probs`: A list of named numeric vectors with predicted probabilities for included classes.
+- `alpha`: The miscoverage level used.
+- `method`: Character string `"lac"`.
+- `scores`: Numeric vector of calibration scores.
+- `quantile`: The conformal quantile used.
+- `classes`: Character vector of all class labels.
+- `n_cal`: Number of calibration observations.
+- `n_train`: Number of training observations.
+- `fitted_model`: The fitted model object.
+- `model`: The `predictset_model` specification.
 
 **Example**
 
@@ -745,7 +769,19 @@ conformal_split(
 
 **Returns**
 
-A `predictset_reg` object (a list) with components: predNumeric vector of point predictions for `x_new`. lowerNumeric vector of lower bounds. upperNumeric vector of upper bounds. alphaThe miscoverage level used. methodCharacter string `"split"`. scoresNumeric vector of calibration nonconformity scores. quantileThe conformal quantile used to form intervals. n_calNumber of calibration observations. n_trainNumber of training observations. fitted_modelThe fitted model object. modelThe `predictset_model` specification.
+A `predictset_reg` object (a list) with components:
+
+- `pred`: Numeric vector of point predictions for `x_new`.
+- `lower`: Numeric vector of lower bounds.
+- `upper`: Numeric vector of upper bounds.
+- `alpha`: The miscoverage level used.
+- `method`: Character string `"split"`.
+- `scores`: Numeric vector of calibration nonconformity scores.
+- `quantile`: The conformal quantile used to form intervals.
+- `n_cal`: Number of calibration observations.
+- `n_train`: Number of training observations.
+- `fitted_model`: The fitted model object.
+- `model`: The `predictset_model` specification.
 
 **Example**
 
