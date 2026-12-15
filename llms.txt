@@ -4,7 +4,7 @@
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/predictset/main/llms-full.txt
 
-Version: 0.3.2. License: MIT.
+Version: 0.4.0.9000. License: MIT.
 
 ## Functions
 
