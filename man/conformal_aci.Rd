@@ -19,11 +19,14 @@ values adapt faster but are less stable.}
 \value{
 A list with components:
 \describe{
-\item{lower}{Numeric vector of lower bounds.}
-\item{upper}{Numeric vector of upper bounds.}
+\item{lower}{Numeric vector of lower bounds (\code{-Inf} for the whole line,
+\code{Inf} for an empty interval).}
+\item{upper}{Numeric vector of upper bounds (\code{Inf} for the whole line,
+\code{-Inf} for an empty interval).}
 \item{covered}{Logical vector indicating whether each interval covered
 the true value.}
-\item{alphas}{Numeric vector of the adapted alpha values at each step.}
+\item{alphas}{Numeric vector of the adapted alpha values at each step.
+These can leave \eqn{[0, 1]}.}
 \item{coverage}{Overall empirical coverage.}
 }
 }
@@ -43,6 +46,14 @@ The miscoverage level is updated online as
 \eqn{\alpha_{t+1} = \alpha_t + \gamma(\alpha - \mathrm{err}_t)}, where
 \eqn{\mathrm{err}_t} indicates that \eqn{Y_t} fell outside the interval.
 A miss lowers \eqn{\alpha_t} and so widens the next interval.
+
+\eqn{\alpha_t} is not clipped. When \eqn{\alpha_t \le 0} the interval is
+the whole real line, and when \eqn{\alpha_t \ge 1} it is empty (returned
+as \code{lower = Inf}, \code{upper = -Inf}). The coverage guarantee depends on this:
+because the update telescopes, for any sequence of length \eqn{T} the
+miscoverage rate is within \eqn{(\max(\alpha, 1 - \alpha) + \gamma) /
+(\gamma T)} of \eqn{\alpha} (Gibbs and Candes, 2021). Clipping
+\eqn{\alpha_t} to a fixed range discards misses and breaks this bound.
 
 Results are sensitive to \eqn{\gamma}: too small and the method cannot track
 a shift, too large and \eqn{\alpha_t} becomes volatile. Gibbs and Candes

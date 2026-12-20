@@ -115,9 +115,10 @@ test_that("conformal_aci responds to distribution shift by widening", {
   # the interval, causing more misses, and alpha_t runs to a clip boundary.
   expect_lt(alpha_late, alpha_early)
 
-  # The feedback must be stable, not a runaway to the [0.001, 0.999] clips.
-  expect_gt(min(result$alphas), 0.001)
-  expect_lt(max(result$alphas), 0.999)
+  # The feedback must be stable: with the published update alpha_t never
+  # leaves [-gamma, 1 + gamma] (Gibbs and Candes 2021); a runaway would.
+  expect_gte(min(result$alphas), -0.01)
+  expect_lte(max(result$alphas), 1.01)
 })
 
 test_that("conformal_aci matches the Gibbs and Candes update exactly", {
@@ -133,7 +134,7 @@ test_that("conformal_aci matches the Gibbs and Candes update exactly", {
   # Independent transcription of the published recursion.
   cq <- function(s, a) {
     k <- ceiling((length(s) + 1) * (1 - a))
-    if (k > length(s)) Inf else sort(s)[k]
+    if (k > length(s)) Inf else if (k < 1) -Inf else sort(s)[k]
   }
   res_v <- numeric(n)
   alphas <- numeric(n)
@@ -144,11 +145,44 @@ test_that("conformal_aci matches the Gibbs and Candes update exactly", {
     q <- if (t == 1L) Inf else cq(res_v[seq_len(t - 1L)], at)
     covered[t] <- y_true[t] >= y_pred[t] - q && y_true[t] <= y_pred[t] + q
     res_v[t] <- abs(y_true[t] - y_pred[t])
-    at <- max(0.001, min(0.999, at + gamma * (alpha - as.numeric(!covered[t]))))
+    at <- at + gamma * (alpha - as.numeric(!covered[t]))
   }
 
   expect_equal(result$alphas, alphas)
   expect_equal(result$covered, covered)
+})
+
+test_that("conformal_aci meets the Gibbs and Candes coverage bound", {
+  # For any sequence the published update gives
+  # |miscoverage - alpha| <= (max(alpha, 1 - alpha) + gamma) / (gamma * T),
+  # because alpha_{T+1} = alpha_1 + gamma * sum(alpha - err_t) and alpha_t
+  # stays in [-gamma, 1 + gamma]. Clipping alpha_t to [0.001, 0.999] broke
+  # the telescoping: here it gave 0.116 against the 0.10 target.
+  set.seed(1)
+  n <- 1000
+  y_true <- rnorm(n, sd = rep(rep(c(1, 4), 5), each = 100))
+  y_pred <- rep(0, n)
+  alpha <- 0.10
+  gamma <- 0.1
+
+  result <- conformal_aci(y_pred, y_true, alpha = alpha, gamma = gamma)
+
+  bound <- (max(alpha, 1 - alpha) + gamma) / (gamma * n)
+  expect_lte(abs((1 - result$coverage) - alpha), bound)
+  expect_lt(min(result$alphas), 0)
+  # alpha_t <= 0 gives the whole line, which always covers
+  expect_true(all(result$covered[result$alphas <= 0]))
+  expect_true(all(is.infinite(result$upper[result$alphas <= 0])))
+})
+
+test_that("conformal_aci returns an empty interval when alpha_t >= 1", {
+  # gamma = 2 takes alpha_t from 0.5 to 1.5 after one covered step; the
+  # empty set then misses, which brings it back to 0.5
+  result <- conformal_aci(c(0, 0, 0), c(1, 1, 1), alpha = 0.5, gamma = 2)
+  expect_equal(result$alphas, c(0.5, 1.5, 0.5))
+  expect_equal(result$lower[2], Inf)
+  expect_equal(result$upper[2], -Inf)
+  expect_false(result$covered[2])
 })
 
 test_that("conformal_aci holds long-run coverage under a level shift", {

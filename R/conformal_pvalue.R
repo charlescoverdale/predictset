@@ -55,6 +55,14 @@ conformal_pvalue <- function(scores, new_scores) {
 #' \eqn{\mathrm{err}_t} indicates that \eqn{Y_t} fell outside the interval.
 #' A miss lowers \eqn{\alpha_t} and so widens the next interval.
 #'
+#' \eqn{\alpha_t} is not clipped. When \eqn{\alpha_t \le 0} the interval is
+#' the whole real line, and when \eqn{\alpha_t \ge 1} it is empty (returned
+#' as `lower = Inf`, `upper = -Inf`). The coverage guarantee depends on this:
+#' because the update telescopes, for any sequence of length \eqn{T} the
+#' miscoverage rate is within \eqn{(\max(\alpha, 1 - \alpha) + \gamma) /
+#' (\gamma T)} of \eqn{\alpha} (Gibbs and Candes, 2021). Clipping
+#' \eqn{\alpha_t} to a fixed range discards misses and breaks this bound.
+#'
 #' Results are sensitive to \eqn{\gamma}: too small and the method cannot track
 #' a shift, too large and \eqn{\alpha_t} becomes volatile. Gibbs and Candes
 #' (2024) remove this tuning problem by aggregating over a set of learning
@@ -68,11 +76,14 @@ conformal_pvalue <- function(scores, new_scores) {
 #'
 #' @return A list with components:
 #' \describe{
-#'   \item{lower}{Numeric vector of lower bounds.}
-#'   \item{upper}{Numeric vector of upper bounds.}
+#'   \item{lower}{Numeric vector of lower bounds (`-Inf` for the whole line,
+#'     `Inf` for an empty interval).}
+#'   \item{upper}{Numeric vector of upper bounds (`Inf` for the whole line,
+#'     `-Inf` for an empty interval).}
 #'   \item{covered}{Logical vector indicating whether each interval covered
 #'     the true value.}
-#'   \item{alphas}{Numeric vector of the adapted alpha values at each step.}
+#'   \item{alphas}{Numeric vector of the adapted alpha values at each step.
+#'     These can leave \eqn{[0, 1]}.}
 #'   \item{coverage}{Overall empirical coverage.}
 #' }
 #'
@@ -138,10 +149,11 @@ conformal_aci <- function(y_pred, y_true, alpha = 0.10, gamma = 0.005) {
     # A miss (err_t = 1) lowers alpha_t, which raises the quantile and widens the
     # next interval; coverage raises alpha_t and tightens it. Reversing these
     # operands turns the negative feedback into positive feedback and alpha_t
-    # runs away to a clip boundary.
+    # runs away. alpha_t is deliberately not clipped: the coverage bound comes
+    # from this recursion telescoping, and conformal_quantile() maps
+    # alpha_t <= 0 to Inf (whole line) and alpha_t >= 1 to -Inf (empty set).
     err_t <- if (covered[t]) 0 else 1
     alpha_t <- alpha_t + gamma * (alpha - err_t)
-    alpha_t <- max(0.001, min(0.999, alpha_t))
   }
 
   result <- list(

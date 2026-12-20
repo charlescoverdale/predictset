@@ -185,6 +185,9 @@ conformal_quantile <- function(scores, alpha) {
   n <- length(scores)
   k <- ceiling((n + 1) * (1 - alpha))
   if (k > n) return(Inf)
+  # alpha >= 1 (reachable only through conformal_aci()) gives the empty set,
+  # following the order_stat() convention that an index below 1 is -Inf.
+  if (k < 1) return(-Inf)
   sort(scores)[k]
 }
 
