@@ -36,11 +36,13 @@ A list with components:
 
 - lower:
 
-  Numeric vector of lower bounds.
+  Numeric vector of lower bounds (`-Inf` for the whole line, `Inf` for
+  an empty interval).
 
 - upper:
 
-  Numeric vector of upper bounds.
+  Numeric vector of upper bounds (`Inf` for the whole line, `-Inf` for
+  an empty interval).
 
 - covered:
 
@@ -49,7 +51,8 @@ A list with components:
 
 - alphas:
 
-  Numeric vector of the adapted alpha values at each step.
+  Numeric vector of the adapted alpha values at each step. These can
+  leave \\\[0, 1\]\\.
 
 - coverage:
 
@@ -66,6 +69,14 @@ The miscoverage level is updated online as \\\alpha\_{t+1} = \alpha_t +
 \gamma(\alpha - \mathrm{err}\_t)\\, where \\\mathrm{err}\_t\\ indicates
 that \\Y_t\\ fell outside the interval. A miss lowers \\\alpha_t\\ and
 so widens the next interval.
+
+\\\alpha_t\\ is not clipped. When \\\alpha_t \le 0\\ the interval is the
+whole real line, and when \\\alpha_t \ge 1\\ it is empty (returned as
+`lower = Inf`, `upper = -Inf`). The coverage guarantee depends on this:
+because the update telescopes, for any sequence of length \\T\\ the
+miscoverage rate is within \\(\max(\alpha, 1 - \alpha) + \gamma) /
+(\gamma T)\\ of \\\alpha\\ (Gibbs and Candes, 2021). Clipping
+\\\alpha_t\\ to a fixed range discards misses and breaks this bound.
 
 Results are sensitive to \\\gamma\\: too small and the method cannot
 track a shift, too large and \\\alpha_t\\ becomes volatile. Gibbs and

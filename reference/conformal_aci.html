@@ -76,17 +76,20 @@ values adapt faster but are less stable.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with components:</p><dl><dt>lower</dt>
-<dd><p>Numeric vector of lower bounds.</p></dd>
+<dd><p>Numeric vector of lower bounds (<code>-Inf</code> for the whole line,
+<code>Inf</code> for an empty interval).</p></dd>
 
 <dt>upper</dt>
-<dd><p>Numeric vector of upper bounds.</p></dd>
+<dd><p>Numeric vector of upper bounds (<code>Inf</code> for the whole line,
+<code>-Inf</code> for an empty interval).</p></dd>
 
 <dt>covered</dt>
 <dd><p>Logical vector indicating whether each interval covered
 the true value.</p></dd>
 
 <dt>alphas</dt>
-<dd><p>Numeric vector of the adapted alpha values at each step.</p></dd>
+<dd><p>Numeric vector of the adapted alpha values at each step.
+These can leave \([0, 1]\).</p></dd>
 
 <dt>coverage</dt>
 <dd><p>Overall empirical coverage.</p></dd>
@@ -103,6 +106,13 @@ grows (Gibbs and Candes, 2021).</p>
 \(\alpha_{t+1} = \alpha_t + \gamma(\alpha - \mathrm{err}_t)\), where
 \(\mathrm{err}_t\) indicates that \(Y_t\) fell outside the interval.
 A miss lowers \(\alpha_t\) and so widens the next interval.</p>
+<p>\(\alpha_t\) is not clipped. When \(\alpha_t \le 0\) the interval is
+the whole real line, and when \(\alpha_t \ge 1\) it is empty (returned
+as <code>lower = Inf</code>, <code>upper = -Inf</code>). The coverage guarantee depends on this:
+because the update telescopes, for any sequence of length \(T\) the
+miscoverage rate is within \((\max(\alpha, 1 - \alpha) + \gamma) /
+(\gamma T)\) of \(\alpha\) (Gibbs and Candes, 2021). Clipping
+\(\alpha_t\) to a fixed range discards misses and breaks this bound.</p>
 <p>Results are sensitive to \(\gamma\): too small and the method cannot track
 a shift, too large and \(\alpha_t\) becomes volatile. Gibbs and Candes
 (2024) remove this tuning problem by aggregating over a set of learning

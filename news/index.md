@@ -2,6 +2,18 @@
 
 ## predictset (development version)
 
+- [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
+  no longer clamps `alpha_t` to \[0.001, 0.999\] after each update.
+  Gibbs and Candes (2021) get long-run coverage from the update
+  telescoping, and the clamp broke that: every clamped step threw away
+  misses the method still owed. When `alpha_t` falls to 0 or below the
+  interval is now the whole real line, and when it reaches 1 or above it
+  is empty (`lower = Inf`, `upper = -Inf`). On a series whose noise
+  switches between sd 1 and sd 4 every 100 steps, miscoverage against a
+  0.10 target was 0.107 at `gamma = 0.05` and 0.116 at `gamma = 0.1`; it
+  is now 0.101 and 0.100. Results change wherever `alpha_t` would have
+  left \[0.001, 0.999\].
+
 - README: removed the link to the technical working paper, which was
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now
   returns HTTP 404.
