@@ -9,7 +9,7 @@
 #'   predictions.
 #'
 #' @return A single numeric value between 0 and 1 representing the empirical
-#'   coverage rate.
+#'   coverage rate, or `NA` with a warning if any value of `y_true` is missing.
 #'
 #' @examples
 #' set.seed(42)
@@ -34,6 +34,7 @@ coverage.predictset_reg <- function(object, y_true) {
   if (length(y_true) != length(object$pred)) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$pred)}).")
   }
+  warn_missing_truth(y_true)
   mean(y_true >= object$lower & y_true <= object$upper)
 }
 
@@ -44,10 +45,29 @@ coverage.predictset_class <- function(object, y_true) {
   if (length(y_true) != length(object$sets)) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$sets)}).")
   }
+  warn_missing_truth(y_true)
+  mean(label_covered(y_true, object$sets))
+}
+
+# Is each label in its set? Unknown for a missing label, which is not a miss.
+label_covered <- function(y_true, sets) {
+  y_true <- as.character(y_true)
   covered <- vapply(seq_along(y_true), function(i) {
-    y_true[i] %in% object$sets[[i]]
+    y_true[i] %in% sets[[i]]
   }, logical(1))
-  mean(covered)
+  covered[is.na(y_true)] <- NA
+  covered
+}
+
+warn_missing_truth <- function(y_true) {
+  n_missing <- sum(is.na(y_true))
+  if (n_missing > 0) {
+    cli_warn(c(
+      "{.arg y_true} has {n_missing} missing value{?s}, so coverage is unknown and {.code NA} is returned.",
+      "i" = "Predict for the rows with known outcomes only to get their coverage."
+    ))
+  }
+  invisible(NULL)
 }
 
 #' Prediction Interval Widths
@@ -129,6 +149,8 @@ set_size <- function(object) {
 #'   length as the number of predictions.
 #'
 #' @return A data frame with columns `group`, `coverage`, `n`, and `target`.
+#'   Rows with a missing group are left out, with a warning. Coverage is `NA`
+#'   for a group with missing values in `y_true`.
 #'
 #' @examples
 #' set.seed(42)
@@ -162,6 +184,12 @@ coverage_by_group <- function(object, y_true, groups) {
     cli_abort("{.arg groups} must have the same length as the number of predictions ({n_pred}).")
   }
 
+  warn_missing_truth(y_true)
+  n_dropped <- sum(is.na(groups))
+  if (n_dropped > 0) {
+    cli_warn("Left out {n_dropped} row{?s} with no group.")
+  }
+
   target <- 1 - object$alpha
   result <- data.frame(
     group = character(),
@@ -178,10 +206,7 @@ coverage_by_group <- function(object, y_true, groups) {
     if (inherits(object, "predictset_reg")) {
       cov_g <- mean(y_true[idx] >= object$lower[idx] & y_true[idx] <= object$upper[idx])
     } else {
-      y_char <- as.character(y_true[idx])
-      cov_g <- mean(vapply(seq_along(idx), function(j) {
-        y_char[j] %in% object$sets[[idx[j]]]
-      }, logical(1)))
+      cov_g <- mean(label_covered(y_true[idx], object$sets[idx]))
     }
 
     result <- rbind(result, data.frame(
@@ -207,6 +232,7 @@ coverage_by_group <- function(object, y_true, groups) {
 #' @param bins Number of bins. Default `10`.
 #'
 #' @return A data frame with columns `bin`, `coverage`, `n`, and `mean_width`.
+#'   Coverage is `NA` for a bin with missing values in `y_true`.
 #'
 #' @examples
 #' set.seed(42)
@@ -229,6 +255,7 @@ coverage_by_bin <- function(object, y_true, bins = 10) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$pred)}).")
   }
 
+  warn_missing_truth(y_true)
   n <- length(object$pred)
   bins <- min(bins, n)
 

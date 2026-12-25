@@ -18,6 +18,8 @@
 #' @param model_upper A [make_model()] specification for the upper quantile
 #'   model.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param alpha Miscoverage level. Default `0.10`.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param quantiles The nominal lower and upper quantiles targeted by
@@ -70,10 +72,10 @@
 conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
                             alpha = 0.10, cal_fraction = 0.5,
                             quantiles = c(0.05, 0.95), seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   if (nrow(x) != length(y)) {
@@ -100,15 +102,15 @@ conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
   fitted_hi <- mod_hi$train_fun(x_train, y_train)
 
   # Calibration scores
-  qhat_lo_cal <- mod_lo$predict_fun(fitted_lo, x_cal)
-  qhat_hi_cal <- mod_hi$predict_fun(fitted_hi, x_cal)
+  qhat_lo_cal <- predict_reg(mod_lo, fitted_lo, x_cal, "calibration data")
+  qhat_hi_cal <- predict_reg(mod_hi, fitted_hi, x_cal, "calibration data")
   scores <- pmax(qhat_lo_cal - y_cal, y_cal - qhat_hi_cal)
 
   q <- conformal_quantile(scores, alpha)
 
   # Predictions on new data
-  qhat_lo_new <- mod_lo$predict_fun(fitted_lo, x_new)
-  qhat_hi_new <- mod_hi$predict_fun(fitted_hi, x_new)
+  qhat_lo_new <- predict_reg(mod_lo, fitted_lo, x_new)
+  qhat_hi_new <- predict_reg(mod_hi, fitted_hi, x_new)
 
   structure(list(
     pred = (qhat_lo_new + qhat_hi_new) / 2,
@@ -122,7 +124,8 @@ conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
     n_cal = length(split$cal),
     n_train = length(split$train),
     fitted_model = list(lower = fitted_lo, upper = fitted_hi),
-    model = list(lower = mod_lo, upper = mod_hi)
+    model = list(lower = mod_lo, upper = mod_hi),
+    columns = columns
   ), class = "predictset_reg")
 }
 

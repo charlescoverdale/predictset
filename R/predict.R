@@ -5,6 +5,8 @@
 #'
 #' @param object A `predictset_reg` object.
 #' @param newdata A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to the training data by name when both have column
+#'   names, and by position otherwise.
 #' @param ... Additional arguments. For Mondrian objects, pass
 #'   `groups_new` (a factor or character vector of group labels for each
 #'   observation in `newdata`). For weighted conformal objects, pass
@@ -23,17 +25,19 @@
 #'
 #' @export
 predict.predictset_reg <- function(object, newdata, ...) {
-  newdata <- validate_x(newdata, "newdata")
+  newdata <- validate_newdata(object, newdata)
   dots <- list(...)
 
   if (object$method == "cqr") {
-    lo_pred <- object$model$lower$predict_fun(object$fitted_model$lower, newdata)
-    hi_pred <- object$model$upper$predict_fun(object$fitted_model$upper, newdata)
+    lo_pred <- predict_reg(object$model$lower, object$fitted_model$lower,
+                           newdata, "newdata")
+    hi_pred <- predict_reg(object$model$upper, object$fitted_model$upper,
+                           newdata, "newdata")
     pred <- (lo_pred + hi_pred) / 2
     lower <- lo_pred - object$quantile
     upper <- hi_pred + object$quantile
   } else if (object$method == "mondrian") {
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     groups_new <- check_groups_new(dots$groups_new, nrow(newdata))
     q_i <- vapply(groups_new, group_quantile_for, numeric(1),
                   group_quantiles = object$group_quantiles,
@@ -41,13 +45,13 @@ predict.predictset_reg <- function(object, newdata, ...) {
     lower <- pred - q_i
     upper <- pred + q_i
   } else if (object$method == "weighted") {
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     q <- weighted_predict_quantile(object, dots$weights_new, nrow(newdata))
     lower <- pred - q
     upper <- pred + q
   } else if (object$method == "jackknife_plus") {
     # Jackknife+: use stored LOO models and residuals
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     intervals <- jackknife_plus_intervals(newdata, object$model,
                                           object$loo_models,
                                           object$loo_residuals,
@@ -57,20 +61,22 @@ predict.predictset_reg <- function(object, newdata, ...) {
     upper <- intervals$upper
   } else if (object$method == "cv_plus") {
     # CV+: use stored fold models, fold_ids, and residuals
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     intervals <- cv_plus_intervals(newdata, object$model, object$fold_models,
                                     object$fold_ids, object$residuals,
                                     object$alpha, object$n_train)
     lower <- intervals$lower
     upper <- intervals$upper
   } else if (!is.null(object$score_type) && object$score_type == "normalized") {
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
-    sigma <- object$scale_model$predict_fun(object$fitted_scale, newdata)
-    sigma <- pmax(sigma, MIN_SCALE)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
+    # Objects saved by earlier versions have no floor of their own
+    floor <- if (is.null(object$scale_floor)) MIN_SCALE else object$scale_floor
+    sigma <- predict_scale(object$scale_model, object$fitted_scale, newdata,
+                           floor, "newdata")
     lower <- pred - object$quantile * sigma
     upper <- pred + object$quantile * sigma
   } else {
-    pred <- object$model$predict_fun(object$fitted_model, newdata)
+    pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     lower <- pred - object$quantile
     upper <- pred + object$quantile
   }
@@ -85,11 +91,14 @@ predict.predictset_reg <- function(object, newdata, ...) {
 #'
 #' @param object A `predictset_class` object.
 #' @param newdata A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to the training data by name when both have column
+#'   names, and by position otherwise.
 #' @param ... Additional arguments. For Mondrian objects, pass
 #'   `groups_new` (a factor or character vector of group labels for each
 #'   observation in `newdata`).
 #'
-#' @return A `predictset_class` object with updated sets and probabilities.
+#' @return A `predictset_class` object with updated sets and probabilities, and
+#'   everything else as in `object`, so it can be passed to `predict()` again.
 #'
 #' @examples
 #' set.seed(42)
@@ -115,7 +124,7 @@ predict.predictset_reg <- function(object, newdata, ...) {
 #'
 #' @export
 predict.predictset_class <- function(object, newdata, ...) {
-  newdata <- validate_x(newdata, "newdata")
+  newdata <- validate_newdata(object, newdata)
   dots <- list(...)
 
   probs_new <- label_probs(
@@ -129,19 +138,11 @@ predict.predictset_class <- function(object, newdata, ...) {
 
   if (object$method == "mondrian") {
     groups_new <- check_groups_new(dots$groups_new, nrow(newdata))
-    classes <- colnames(probs_new)
-    n_new <- nrow(newdata)
-    sets <- vector("list", n_new)
-    set_probs <- vector("list", n_new)
-    for (i in seq_len(n_new)) {
-      q_i <- group_quantile_for(groups_new[i], object$group_quantiles,
-                                object$quantile)
-      p <- probs_new[i, ]
-      included <- non_empty(classes[p >= 1 - q_i], classes, p, allow_empty)
-      sets[[i]] <- included
-      set_probs[[i]] <- setNames(p[included], included)
-    }
-    result <- list(sets = sets, probs = set_probs)
+    q_new <- vapply(groups_new, group_quantile_for, numeric(1),
+                    group_quantiles = object$group_quantiles,
+                    pooled_q = object$quantile)
+    result <- build_lac_sets(probs_new, q_new, allow_empty = allow_empty)
+    object$groups_new <- groups_new
   } else if (object$method == "aps") {
     result <- build_aps_sets(probs_new, object$quantile,
                              randomize = randomize, allow_empty = allow_empty)
@@ -154,21 +155,21 @@ predict.predictset_class <- function(object, newdata, ...) {
                              allow_empty = allow_empty)
   }
 
-  structure(list(
-    sets = result$sets,
-    probs = result$probs,
-    alpha = object$alpha,
-    method = object$method,
-    scores = object$scores,
-    quantile = object$quantile,
-    classes = object$classes,
-    n_cal = object$n_cal,
-    n_train = object$n_train,
-    fitted_model = object$fitted_model,
-    model = object$model,
-    randomize = randomize,
-    allow_empty = allow_empty
-  ), class = "predictset_class")
+  # Keep everything else (penalties, group quantiles, columns), so that the
+  # result can be predicted from again.
+  object$sets <- result$sets
+  object$probs <- result$probs
+  object$randomize <- randomize
+  object$allow_empty <- allow_empty
+  object
+}
+
+# Objects saved by earlier versions do not record the training columns.
+validate_newdata <- function(object, newdata) {
+  if (is.null(object$columns)) {
+    return(validate_x(newdata, "newdata"))
+  }
+  validate_x_new(object$columns, newdata, "newdata")
 }
 
 # Shared argument handling for the two Mondrian predict branches.
@@ -195,7 +196,7 @@ weighted_predict_quantile <- function(object, weights_new, n_new) {
     }
     return(rep(object$quantile, n_new))
   }
-  w_test <- check_weights(weights_new, n_new, "weights_new")
+  w_test <- check_weights(weights_new, n_new, "weights_new", allow_zero = TRUE)
   weighted_conformal_quantile(object$scores, object$cal_weights,
                               object$alpha, w_test)
 }

@@ -24,7 +24,9 @@ conformal_weighted(
 \item{model}{A fitted model object, a \code{\link[=make_model]{make_model()}} specification, or a
 formula.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{weights}{A numeric vector of importance weights for each observation
 in \code{x}, with length equal to \code{nrow(x)}. Weights must be non-negative.
@@ -32,7 +34,8 @@ If \code{NULL}, uniform weights are used (equivalent to standard split
 conformal).}
 
 \item{weights_new}{A numeric vector of importance weights for each
-observation in \code{x_new}, with length equal to \code{nrow(x_new)}. Supplying
+observation in \code{x_new}, with length equal to \code{nrow(x_new)}. A weight of
+zero is allowed. Supplying
 these gives the exact procedure of Tibshirani et al. (2019), in which
 each test point receives its own conformal quantile. If \code{NULL}, the mean
 calibration weight is substituted for every test point, which is an

@@ -9,6 +9,8 @@
 #' @param model A fitted model object, a [make_model()] specification, or a
 #'   formula.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param y_new A numeric vector of true response values for `x_new`, used to
 #'   compute empirical coverage.
 #' @param methods Character vector of method names to compare. Default
@@ -45,10 +47,10 @@
 conformal_compare <- function(x, y, model, x_new, y_new,
                                methods = c("split", "cv"),
                                alpha = 0.10, seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   if (length(y_new) != nrow(x_new)) {

@@ -9,7 +9,9 @@
 \arguments{
 \item{object}{A \code{predictset_reg} object.}
 
-\item{newdata}{A numeric matrix or data frame of new predictor variables.}
+\item{newdata}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to the training data by name when both have column
+names, and by position otherwise.}
 
 \item{...}{Additional arguments. For Mondrian objects, pass
 \code{groups_new} (a factor or character vector of group labels for each

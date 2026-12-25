@@ -24,7 +24,9 @@ conformal_mondrian(
 \item{model}{A fitted model object, a \code{\link[=make_model]{make_model()}} specification, or a
 formula.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{groups}{A factor or character vector of group labels for each
 observation in \code{x}, with length equal to \code{nrow(x)}.}

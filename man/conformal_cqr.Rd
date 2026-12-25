@@ -27,7 +27,9 @@ model.}
 \item{model_upper}{A \code{\link[=make_model]{make_model()}} specification for the upper quantile
 model.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10}.}
 

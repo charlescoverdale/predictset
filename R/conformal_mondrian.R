@@ -10,6 +10,8 @@
 #' @param model A fitted model object, a [make_model()] specification, or a
 #'   formula.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param groups A factor or character vector of group labels for each
 #'   observation in `x`, with length equal to `nrow(x)`.
 #' @param groups_new A factor or character vector of group labels for each
@@ -47,10 +49,10 @@
 conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
                                 alpha = 0.10, cal_fraction = 0.5,
                                 seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   if (nrow(x) != length(y)) {
@@ -80,7 +82,7 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  yhat_cal <- mod$predict_fun(fitted, x_cal)
+  yhat_cal <- predict_reg(mod, fitted, x_cal, "calibration data")
   scores <- regression_scores(y_cal, yhat_cal)
 
   # Compute per-group quantiles
@@ -107,7 +109,7 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
   }
 
   # Predictions on new data
-  yhat_new <- mod$predict_fun(fitted, x_new)
+  yhat_new <- predict_reg(mod, fitted, x_new)
   n_new <- nrow(x_new)
   lower <- numeric(n_new)
   upper <- numeric(n_new)
@@ -131,7 +133,8 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
     fitted_model = fitted,
     model = mod,
     groups_new = groups_new,
-    group_quantiles = group_quantiles
+    group_quantiles = group_quantiles,
+    columns = columns
   ), class = "predictset_reg")
 }
 
@@ -147,6 +150,8 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
 #' @param model A [make_model()] specification with `type = "classification"`,
 #'   or a fitted model object.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param groups A factor or character vector of group labels for each
 #'   observation in `x`.
 #' @param groups_new A factor or character vector of group labels for each
@@ -194,10 +199,10 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
 conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
                                       alpha = 0.10, cal_fraction = 0.5,
                                       allow_empty = FALSE, seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_class(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   groups <- as.factor(groups)
@@ -258,22 +263,13 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
   probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y))
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
-  n_new <- nrow(x_new)
-  sets <- vector("list", n_new)
-  set_probs <- vector("list", n_new)
-  classes <- colnames(probs_new)
-
-  for (i in seq_len(n_new)) {
-    q_i <- group_quantile_for(groups_new[i], group_quantiles, pooled_q)
-    p <- probs_new[i, ]
-    included <- non_empty(classes[p >= 1 - q_i], classes, p, allow_empty)
-    sets[[i]] <- included
-    set_probs[[i]] <- setNames(p[included], included)
-  }
+  q_new <- vapply(groups_new, group_quantile_for, numeric(1),
+                  group_quantiles = group_quantiles, pooled_q = pooled_q)
+  result <- build_lac_sets(probs_new, q_new, allow_empty = allow_empty)
 
   structure(list(
-    sets = sets,
-    probs = set_probs,
+    sets = result$sets,
+    probs = result$probs,
     alpha = alpha,
     method = "mondrian",
     scores = scores,
@@ -285,7 +281,8 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
     model = mod,
     groups_new = groups_new,
     group_quantiles = group_quantiles,
-    allow_empty = allow_empty
+    allow_empty = allow_empty,
+    columns = columns
   ), class = "predictset_class")
 }
 

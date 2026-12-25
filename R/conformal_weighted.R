@@ -10,12 +10,15 @@
 #' @param model A fitted model object, a [make_model()] specification, or a
 #'   formula.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param weights A numeric vector of importance weights for each observation
 #'   in `x`, with length equal to `nrow(x)`. Weights must be non-negative.
 #'   If `NULL`, uniform weights are used (equivalent to standard split
 #'   conformal).
 #' @param weights_new A numeric vector of importance weights for each
-#'   observation in `x_new`, with length equal to `nrow(x_new)`. Supplying
+#'   observation in `x_new`, with length equal to `nrow(x_new)`. A weight of
+#'   zero is allowed. Supplying
 #'   these gives the exact procedure of Tibshirani et al. (2019), in which
 #'   each test point receives its own conformal quantile. If `NULL`, the mean
 #'   calibration weight is substituted for every test point, which is an
@@ -81,10 +84,10 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
                                 weights_new = NULL,
                                 alpha = 0.10, cal_fraction = 0.5,
                                 seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   n <- nrow(x)
@@ -108,9 +111,9 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
         "i" = "This is an approximation. Supply {.arg weights_new} for the exact procedure of Tibshirani et al. (2019)."
       ))
     }
-    w_test <- rep(mean(weights), nrow(x_new))
   } else {
-    w_test <- check_weights(weights_new, nrow(x_new), "weights_new")
+    w_test <- check_weights(weights_new, nrow(x_new), "weights_new",
+                            allow_zero = TRUE)
   }
 
   mod <- resolve_model(model, type = "regression")
@@ -122,15 +125,18 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
   x_cal <- x[split$cal, , drop = FALSE]
   y_cal <- y[split$cal]
   w_cal <- weights[split$cal]
+  if (is.null(weights_new)) {
+    w_test <- rep(mean(w_cal), nrow(x_new))
+  }
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  yhat_cal <- mod$predict_fun(fitted, x_cal)
+  yhat_cal <- predict_reg(mod, fitted, x_cal, "calibration data")
   scores <- regression_scores(y_cal, yhat_cal)
 
   q <- weighted_conformal_quantile(scores, w_cal, alpha, w_test)
 
-  yhat_new <- mod$predict_fun(fitted, x_new)
+  yhat_new <- predict_reg(mod, fitted, x_new)
 
   structure(list(
     pred = yhat_new,
@@ -145,11 +151,13 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
     n_cal = length(split$cal),
     n_train = length(split$train),
     fitted_model = fitted,
-    model = mod
+    model = mod,
+    columns = columns
   ), class = "predictset_reg")
 }
 
-check_weights <- function(w, n, arg) {
+# A test point may have weight zero: it then adds no mass at infinity.
+check_weights <- function(w, n, arg, allow_zero = FALSE) {
   if (!is.numeric(w)) {
     cli_abort("{.arg {arg}} must be a numeric vector.")
   }
@@ -162,7 +170,7 @@ check_weights <- function(w, n, arg) {
   if (any(w < 0)) {
     cli_abort("{.arg {arg}} must be non-negative.")
   }
-  if (sum(w) <= 0) {
+  if (!allow_zero && sum(w) <= 0) {
     cli_abort("{.arg {arg}} must not be all zero.")
   }
   w

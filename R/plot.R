@@ -106,7 +106,8 @@ plot.predictset_reg <- function(x, max_points = 200, ...) {
 #' @export
 plot.predictset_class <- function(x, ...) {
   sizes <- vapply(x$sets, length, integer(1))
-  tab <- table(factor(sizes, levels = seq_len(length(x$classes))))
+  # Empty sets (allow_empty = TRUE) get a bar of their own
+  tab <- table(factor(sizes, levels = min(1L, sizes):length(x$classes)))
 
   method_names <- c(
     aps = "APS",
@@ -165,8 +166,17 @@ plot.predictset_aci <- function(x, max_points = 500, ...) {
   finite_lower[!is.finite(finite_lower)] <- NA
   finite_upper[!is.finite(finite_upper)] <- NA
 
+  # Every interval is the whole line until there are enough past residuals
+  bounds <- c(finite_lower, finite_upper)
+  none_finite <- all(is.na(bounds))
+  if (none_finite) {
+    cli_inform("No interval has finite bounds yet, so the top panel is empty.")
+    bounds <- c(0, 1)
+  }
+
   plot(idx, rep(NA, length(idx)),
-       ylim = range(c(finite_lower, finite_upper), na.rm = TRUE),
+       ylim = range(bounds, na.rm = TRUE),
+       yaxt = if (none_finite) "n" else "s",
        xlab = "Time", ylab = "Value",
        main = paste0("ACI (", (1 - x$alpha) * 100, "% intervals)"))
   segments(idx, finite_lower, idx, finite_upper,

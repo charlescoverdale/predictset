@@ -26,7 +26,9 @@ labels.}
 \item{model}{A \code{\link[=make_model]{make_model()}} specification with \code{type = "classification"},
 or a fitted model object.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{groups}{A factor or character vector of group labels for each
 observation in \code{x}.}

@@ -23,7 +23,9 @@ conformal_compare(
 \item{model}{A fitted model object, a \code{\link[=make_model]{make_model()}} specification, or a
 formula.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{y_new}{A numeric vector of true response values for \code{x_new}, used to
 compute empirical coverage.}
