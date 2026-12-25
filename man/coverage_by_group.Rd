@@ -17,6 +17,8 @@ length as the number of predictions.}
 }
 \value{
 A data frame with columns \code{group}, \code{coverage}, \code{n}, and \code{target}.
+Rows with a missing group are left out, with a warning. Coverage is \code{NA}
+for a group with missing values in \code{y_true}.
 }
 \description{
 Computes empirical coverage within each group, useful for diagnosing

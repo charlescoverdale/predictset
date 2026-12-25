@@ -9,7 +9,8 @@ conformal_aci(y_pred, y_true, alpha = 0.1, gamma = 0.005)
 \arguments{
 \item{y_pred}{A numeric vector of point predictions (sequential).}
 
-\item{y_true}{A numeric vector of true values (sequential).}
+\item{y_true}{A numeric vector of true values (sequential). Missing values
+are an error, because each step depends on whether the last was covered.}
 
 \item{alpha}{Target miscoverage level. Default \code{0.10}.}
 

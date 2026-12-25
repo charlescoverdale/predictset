@@ -47,22 +47,58 @@ make_model <- function(train_fun, predict_fun,
   )
 }
 
-# Build the modelling data frame handed to base R model functions. The response
-# is always named `y`, since y is supplied separately from x.
-model_frame <- function(x, y) {
-  data.frame(y = y, as.data.frame(x, stringsAsFactors = FALSE))
+# The response is supplied separately from x, so it needs a name of its own in
+# the modelling data: `y`, or `y.1` and so on when x has a column called `y`.
+response_name <- function(x) {
+  make.unique(c(colnames(x), "y"))[ncol(x) + 1L]
 }
 
-# Rewrite a user formula so the response is `y`, preserving the right-hand
-# side exactly as written. `resp ~ a + log(b)` becomes `y ~ a + log(b)`.
-normalise_formula <- function(f) {
-  rhs <- paste(deparse(f[[length(f)]]), collapse = " ")
-  stats::as.formula(paste("y ~", rhs), env = environment(f))
+# Build the modelling data frame handed to base R model functions. Column names
+# are kept as they are, because prediction gets them unchanged too.
+model_frame <- function(x, y) {
+  out <- data.frame(y, as.data.frame(x), check.names = FALSE)
+  names(out)[1] <- response_name(x)
+  out
+}
+
+# Rewrite a user formula so the response is the one in model_frame(x, y),
+# preserving the right-hand side. `resp ~ a + log(b)` becomes `y ~ a + log(b)`.
+normalise_formula <- function(f, x) {
+  rhs <- f[[length(f)]]
+  stats::as.formula(call("~", as.name(response_name(x)), rhs),
+                    env = environment(f))
+}
+
+# The response is taken from the y argument, so a transformation written on the
+# left-hand side would be dropped. Extracting a column, d$y, is not one.
+# Classification is exempt: y already holds the classes, however they were made.
+check_response <- function(f, type) {
+  if (length(f) < 3L || type == "classification") {
+    return(invisible(NULL))
+  }
+  lhs <- f[[2]]
+  while (is.call(lhs) && as.character(lhs[[1]])[1] %in% c("(", "I")) {
+    lhs <- lhs[[2]]
+  }
+  if (is.call(lhs) && !as.character(lhs[[1]])[1] %in% c("$", "[[", "[", "@")) {
+    cli_abort(c(
+      "The model's response is transformed: {.code {deparse1(f[[2]])}}.",
+      "x" = "Intervals are built for {.arg y} as supplied, so the transformation would be ignored.",
+      "i" = "For intervals on the transformed scale, transform {.arg y} first and use a plain response in the formula.",
+      "i" = "For intervals on the original scale, use {.fn make_model}: transform in {.arg train_fun} and back-transform in {.arg predict_fun}."
+    ))
+  }
+  invisible(NULL)
 }
 
 # Check that every variable the formula needs is available in x.
 check_formula_vars <- function(f, x, what = "formula") {
-  vars <- setdiff(all.vars(f), c("y", "."))
+  vars <- all.vars(f[[length(f)]])
+  repeated <- unique(colnames(x)[duplicated(colnames(x))])
+  if (length(repeated) > 0 && any(c(".", repeated) %in% vars)) {
+    cli_abort("{.arg x} has more than one column called {.val {repeated}}, so the {what} cannot tell them apart.")
+  }
+  vars <- setdiff(vars, ".")
   missing <- setdiff(vars, colnames(x))
   if (length(missing) > 0) {
     cli_abort(c(
@@ -85,13 +121,27 @@ glm_binomial_probs <- function(object, x_new) {
   probs
 }
 
+# predict() for these classes returns the link scale unless asked for the
+# response. "glm" covers gam, bam, glm.nb and glmrob as well.
+LINK_SCALE_CLASSES <- c("glm", "merMod", "glmmTMB", "speedglm", "glmnet",
+                        "cv.glmnet")
+
+predict_response <- function(object, x_new) {
+  newdata <- as.data.frame(x_new)
+  as.numeric(if (inherits(object, LINK_SCALE_CLASSES)) {
+    stats::predict(object, newdata = newdata, type = "response")
+  } else {
+    stats::predict(object, newdata = newdata)
+  })
+}
+
 tag_classes <- function(fit, y) {
   attr(fit, "predictset_classes") <- levels(y)
   fit
 }
 
 formula_model <- function(f, type, classes = NULL) {
-  f <- normalise_formula(f)
+  check_response(f, type)
 
   if (type == "classification") {
     make_model(
@@ -103,7 +153,8 @@ formula_model <- function(f, type, classes = NULL) {
             "i" = "Supply a multiclass model with {.fn make_model}."
           ))
         }
-        tag_classes(stats::glm(f, data = model_frame(x, y), family = "binomial"), y)
+        tag_classes(stats::glm(normalise_formula(f, x), data = model_frame(x, y),
+                               family = "binomial"), y)
       },
       predict_fun = function(object, x_new) {
         glm_binomial_probs(object, x_new)
@@ -114,11 +165,9 @@ formula_model <- function(f, type, classes = NULL) {
     make_model(
       train_fun = function(x, y) {
         check_formula_vars(f, x)
-        stats::lm(f, data = model_frame(x, y))
+        stats::lm(normalise_formula(f, x), data = model_frame(x, y))
       },
-      predict_fun = function(object, x_new) {
-        as.numeric(stats::predict(object, newdata = as.data.frame(x_new)))
-      },
+      predict_fun = predict_response,
       type = "regression"
     )
   }
@@ -132,7 +181,16 @@ refit_model <- function(model, type) {
     return(refit_ranger(model, type))
   }
 
-  f <- normalise_formula(stats::formula(model))
+  # VGAM's response-scale method is S4, out of reach of stats::predict()
+  if (inherits(model, "vlm")) {
+    cli_abort(c(
+      "Cannot get response-scale predictions from a fitted {.cls {class(model)[1]}} object.",
+      "i" = "Wrap the model with {.fn make_model}, using {.code VGAM::predict(object, newdata, type = \"response\")} in {.arg predict_fun}."
+    ))
+  }
+
+  f <- stats::formula(model)
+  check_response(f, type)
   is_classification <- type == "classification"
 
   if (is_classification &&
@@ -149,7 +207,8 @@ refit_model <- function(model, type) {
     train_fun = function(x, y) {
       check_formula_vars(f, x, what = "fitted model")
       refit <- try(
-        stats::update(model, formula. = f, data = model_frame(x, y)),
+        stats::update(model, formula. = normalise_formula(f, x),
+                      data = model_frame(x, y)),
         silent = TRUE
       )
       if (inherits(refit, "try-error")) {
@@ -165,9 +224,7 @@ refit_model <- function(model, type) {
     predict_fun = if (is_classification) {
       function(object, x_new) glm_binomial_probs(object, x_new)
     } else {
-      function(object, x_new) {
-        as.numeric(stats::predict(object, newdata = as.data.frame(x_new)))
-      }
+      predict_response
     },
     type = type
   )
@@ -177,7 +234,8 @@ refit_model <- function(model, type) {
 # re-evaluating it with new data preserves num.trees, mtry, and the rest.
 refit_ranger <- function(model, type) {
   cl <- model$call
-  f <- normalise_formula(stats::formula(model))
+  f <- stats::formula(model)
+  check_response(f, type)
 
   if (type == "classification" && !isTRUE(model$treetype == "Probability estimation")) {
     cli_abort(c(
@@ -193,7 +251,7 @@ refit_ranger <- function(model, type) {
       }
       check_formula_vars(f, x, what = "fitted model")
       cl[[1]] <- quote(ranger::ranger)
-      cl$formula <- f
+      cl$formula <- normalise_formula(f, x)
       cl$data <- model_frame(x, y)
       eval(cl, envir = environment(f))
     },
@@ -219,6 +277,15 @@ resolve_model <- function(model, type = "regression") {
 
   if (inherits(model, "formula")) {
     return(formula_model(model, type))
+  }
+
+  # stats::formula() reads call$formula, which is only there when the user named
+  # the argument: ranger(y ~ ., data = d) leaves it unnamed.
+  if (inherits(model, "ranger")) {
+    if (!requireNamespace("ranger", quietly = TRUE)) {
+      cli_abort("Package {.pkg ranger} is required.")
+    }
+    model$call <- match.call(ranger::ranger, model$call)
   }
 
   # Any fitted object carrying a formula and an update()-able call can be

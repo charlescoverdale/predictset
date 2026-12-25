@@ -25,7 +25,9 @@ labels.}
 \item{model}{A \code{\link[=make_model]{make_model()}} specification with \code{type = "classification"},
 or a fitted model object that produces class probabilities.}
 
-\item{x_new}{A numeric matrix or data frame of new predictor variables.}
+\item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10} gives 90 percent prediction sets.}
 

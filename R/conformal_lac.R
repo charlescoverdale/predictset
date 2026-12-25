@@ -10,6 +10,8 @@
 #' @param model A [make_model()] specification with `type = "classification"`,
 #'   or a fitted model object that produces class probabilities.
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction sets.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param allow_empty Logical. If `FALSE` (the default), an empty prediction
@@ -68,10 +70,10 @@
 conformal_lac <- function(x, y, model, x_new, alpha = 0.10,
                            cal_fraction = 0.5, allow_empty = FALSE,
                            seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_class(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
 
   if (nrow(x) != length(y)) {
@@ -113,6 +115,7 @@ conformal_lac <- function(x, y, model, x_new, alpha = 0.10,
     n_train = length(split$train),
     fitted_model = fitted,
     model = mod,
-    allow_empty = allow_empty
+    allow_empty = allow_empty,
+    columns = columns
   ), class = "predictset_class")
 }

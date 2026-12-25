@@ -69,7 +69,8 @@ conformal_pvalue <- function(scores, new_scores) {
 #' rates; that extension is not implemented here.
 #'
 #' @param y_pred A numeric vector of point predictions (sequential).
-#' @param y_true A numeric vector of true values (sequential).
+#' @param y_true A numeric vector of true values (sequential). Missing values
+#'   are an error, because each step depends on whether the last was covered.
 #' @param alpha Target miscoverage level. Default `0.10`.
 #' @param gamma Learning rate for alpha adjustment. Default `0.005`. Larger
 #'   values adapt faster but are less stable.
@@ -115,9 +116,18 @@ conformal_aci <- function(y_pred, y_true, alpha = 0.10, gamma = 0.005) {
     cli_abort("At least 2 observations are required for ACI.")
   }
 
+  if (anyNA(y_true) || anyNA(y_pred)) {
+    steps <- which(is.na(y_true) | is.na(y_pred))
+    cli_abort(c(
+      "{.arg y_pred} and {.arg y_true} must not contain NA values.",
+      "x" = "Missing at: {.val {steps}}.",
+      "i" = "Each step needs to know whether the one before was covered. Leave out the steps with no outcome."
+    ))
+  }
+
   alpha <- validate_alpha(alpha)
-  if (gamma <= 0) {
-    cli_abort("{.arg gamma} must be positive.")
+  if (!is.numeric(gamma) || length(gamma) != 1 || is.na(gamma) || gamma <= 0) {
+    cli_abort("{.arg gamma} must be a single positive number.")
   }
 
   lower <- numeric(n)

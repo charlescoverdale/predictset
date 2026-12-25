@@ -24,6 +24,8 @@ conformal_cv(
 specification, or a formula (which will fit a linear model).}
 
 \item{x_new}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to \code{x} by name when both have column names, and by
+position otherwise.
 If \code{NULL}, intervals are computed for the training data using
 leave-one-fold-out predictions. Note: when \code{x_new = NULL}, prediction
 intervals for training observations use a self-consistent approximation
@@ -64,10 +66,16 @@ test point, plus or minus the leave-fold-out residual for that observation.
 The interval bounds are then taken as quantiles of these per-observation
 values.
 
-The CV+ theoretical coverage guarantee is \eqn{1 - 2\alpha}, not
-\eqn{1 - \alpha} (Barber et al. 2021, Theorem 2). This is weaker than
-split conformal's \eqn{1 - \alpha} guarantee. In practice, CV+ coverage
-is typically much closer to \eqn{1 - \alpha}.
+With \eqn{K} folds of equal size, CV+ is guaranteed to cover with
+probability at least
+\deqn{1 - 2\alpha - \min\left\{\frac{2(1 - 1/K)}{n/K + 1},
+\frac{1 - K/n}{K + 1}\right\}}{1 - 2 alpha - min{2(1 - 1/K)/(n/K + 1),
+(1 - K/n)/(K + 1)}}
+(Barber et al. 2021, Theorem 4), which is never below
+\eqn{1 - 2\alpha - \sqrt{2/n}}{1 - 2 alpha - sqrt(2/n)}. At
+\code{alpha = 0.10} with 10 folds that is 0.718 for 100 observations and 0.765
+for 500. This is weaker than split conformal's \eqn{1 - \alpha} guarantee.
+In practice, CV+ coverage is typically much closer to \eqn{1 - \alpha}.
 }
 \examples{
 set.seed(42)

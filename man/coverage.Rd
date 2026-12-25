@@ -21,7 +21,7 @@ predictions.}
 }
 \value{
 A single numeric value between 0 and 1 representing the empirical
-coverage rate.
+coverage rate, or \code{NA} with a warning if any value of \code{y_true} is missing.
 }
 \description{
 Computes the fraction of true values that fall within the prediction

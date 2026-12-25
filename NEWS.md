@@ -1,5 +1,105 @@
 # predictset (development version)
 
+## Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. Split conformal, CV+, Jackknife+, CQR, Mondrian and weighted
+intervals all matched; the faults were in the classification sets, in how a
+fitted model is refitted, and in `predict()`.
+
+* `conformal_lac()`, `conformal_class_split()`, `conformal_mondrian_class()`
+  and `predict()` include classes whose score equals the quantile. The set
+  rule was a rearrangement of the score, and rounding dropped classes sitting
+  exactly on the threshold. **Results change** for models with few distinct
+  probabilities (trees, nearest neighbours, vote shares): with true
+  probabilities of 0.3 and 0.9 and a 90% target, coverage was 80% and is now
+  95%. Smooth models such as `glm` give the same sets as before.
+
+* A fitted `glm` with a log or other non-identity link is predicted on the
+  scale of the response. It was predicted on the link scale. **Results
+  change**: a Poisson `glm` with a true mean of 7.39 gave 1.94 and now gives
+  6.97. The same applies to `mgcv::gam()`, `MASS::glm.nb()`, `lme4::glmer()`
+  and `glmmTMB::glmmTMB()`. `VGAM::vglm()` is now an error that points to
+  `make_model()`. Classification with a binomial `glm` was already right.
+
+* A formula or fitted model with a transformed response, such as
+  `log(y) ~ x`, is an error in the regression methods. It was fitted as
+  `y ~ x` without a message. Transform `y` first, or use `make_model()` to
+  back-transform the predictions: see `?conformal_split`.
+
+* `predict()` on a classification object keeps the RAPS penalties and the
+  Mondrian group quantiles, so its output can be predicted from again.
+  **Results change** for a second call: RAPS coverage was 57% against a 90%
+  target and is now 91%.
+
+* `conformal_split(score_type = "normalized")` warns when the scale model
+  predicts zero or less, including the default one, and raises scale
+  estimates to at least a tenth of the average scale in the training data
+  (was 1e-6). **Results change** where the default straight line reached
+  zero: with noise of `exp(x)` the median width was 296,406 and is now 7,
+  with coverage still at 90%. The floor uses the training data only, so the
+  guarantee is unaffected.
+
+* `x_new` and `newdata` are matched to `x` by column name when both have
+  names, and a missing or extra column is an error. Columns were used by
+  position. **Results change** for models that take a matrix (`glmnet`,
+  `xgboost`) when the order differed: coverage was 25% in one example and is
+  now 85%, the same as with the columns in order. Without names on both
+  sides, position is still used.
+
+* Column names that are not plain R names, such as `"regionNorth East"` from
+  `model.matrix()`, work in formula models and in the default scale model.
+
+* `ranger(y ~ ., data = d)` is accepted as a fitted model. Only
+  `ranger(formula = y ~ ., ...)` was.
+
+* `coverage()` returns `NA` when class labels are missing, as it does for
+  intervals, with a warning that gives the number missing. It counted them as
+  misses. `coverage_by_group()` does the same, and says how many rows it
+  leaves out for want of a group.
+
+* Missing predictions from a model, as `loess()` gives outside its range, are
+  an error in the regression methods. They were left out of the calibration
+  scores, or gave `NA` bounds, without a message. So is a `predict_fun` that
+  returns the wrong number of values.
+
+* `conformal_weighted()` with equal weights of any size gives the split
+  conformal interval. Rounding could push the quantile one rank up: with 9
+  calibration points and weights of 1/3 it was infinite instead of 1.61.
+  Without `weights_new` it uses the mean calibration weight, as documented,
+  rather than the mean of all the weights.
+
+* The rank of the conformal quantile no longer goes one too high through
+  rounding: `alpha = 0.18` with 149 calibration points used the 124th score,
+  not the 123rd. `conformal_cv()` and `conformal_jackknife()` use the same
+  rule. Nothing changes at `alpha` 0.01, 0.05, 0.10 or 0.20.
+
+* `conformal_weighted()` accepts a single test point with weight zero, and
+  `print()` gives the test weight, not too few calibration points, as the
+  reason for an infinite interval.
+
+* A factor response with an unused level works, and a predictor may be called
+  `y`.
+
+* `predict()` always names its columns `pred`, `lower` and `upper`. A model
+  that returns a one-column matrix changed them.
+
+* `plot()` draws a bar for empty prediction sets, and works on a
+  `conformal_aci()` result with no finite interval yet. `conformal_aci()`
+  names the steps with missing values.
+
+* The help page for `conformal_cv()`, the README and the vignette give the
+  CV+ guarantee of Barber et al. (2021), Theorem 4. It is slightly below the
+  1 - 2 alpha stated before: 0.718 rather than 0.80 with 100 observations,
+  10 folds and `alpha = 0.10`.
+
+* `alpha`, `cal_fraction` and `gamma` of `NA`, and a negative `lambda` in
+  `conformal_raps()`, are refused with a clear message.
+
+* README: `probably` does offer CV+ intervals, through `int_conformal_cv()`.
+
+## Other changes
+
 * `conformal_aci()` no longer clamps `alpha_t` to [0.001, 0.999] after each
   update. Gibbs and Candes (2021) get long-run coverage from the update
   telescoping, and the clamp broke that: every clamped step threw away misses

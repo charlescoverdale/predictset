@@ -9,14 +9,17 @@
 \arguments{
 \item{object}{A \code{predictset_class} object.}
 
-\item{newdata}{A numeric matrix or data frame of new predictor variables.}
+\item{newdata}{A numeric matrix or data frame of new predictor variables.
+Columns are matched to the training data by name when both have column
+names, and by position otherwise.}
 
 \item{...}{Additional arguments. For Mondrian objects, pass
 \code{groups_new} (a factor or character vector of group labels for each
 observation in \code{newdata}).}
 }
 \value{
-A \code{predictset_class} object with updated sets and probabilities.
+A \code{predictset_class} object with updated sets and probabilities, and
+everything else as in \code{object}, so it can be passed to \code{predict()} again.
 }
 \description{
 Generate prediction sets for new data using a fitted conformal prediction

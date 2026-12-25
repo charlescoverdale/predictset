@@ -14,16 +14,24 @@
 #' values.
 #'
 #' @details
-#' The CV+ theoretical coverage guarantee is \eqn{1 - 2\alpha}, not
-#' \eqn{1 - \alpha} (Barber et al. 2021, Theorem 2). This is weaker than
-#' split conformal's \eqn{1 - \alpha} guarantee. In practice, CV+ coverage
-#' is typically much closer to \eqn{1 - \alpha}.
+#' With \eqn{K} folds of equal size, CV+ is guaranteed to cover with
+#' probability at least
+#' \deqn{1 - 2\alpha - \min\left\{\frac{2(1 - 1/K)}{n/K + 1},
+#' \frac{1 - K/n}{K + 1}\right\}}{1 - 2 alpha - min{2(1 - 1/K)/(n/K + 1),
+#' (1 - K/n)/(K + 1)}}
+#' (Barber et al. 2021, Theorem 4), which is never below
+#' \eqn{1 - 2\alpha - \sqrt{2/n}}{1 - 2 alpha - sqrt(2/n)}. At
+#' `alpha = 0.10` with 10 folds that is 0.718 for 100 observations and 0.765
+#' for 500. This is weaker than split conformal's \eqn{1 - \alpha} guarantee.
+#' In practice, CV+ coverage is typically much closer to \eqn{1 - \alpha}.
 #'
 #' @param x A numeric matrix or data frame of predictor variables.
 #' @param y A numeric vector of response values.
 #' @param model A fitted model object (e.g., from [lm()]), a [make_model()]
 #'   specification, or a formula (which will fit a linear model).
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #'   If `NULL`, intervals are computed for the training data using
 #'   leave-one-fold-out predictions. Note: when `x_new = NULL`, prediction
 #'   intervals for training observations use a self-consistent approximation
@@ -66,6 +74,7 @@
 #' @export
 conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
                           n_folds = 10, verbose = FALSE, seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
   alpha <- validate_alpha(alpha)
@@ -99,8 +108,9 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
     test_idx <- folds[[k]]
     train_idx <- setdiff(seq_len(n), test_idx)
     fold_models[[k]] <- mod$train_fun(x[train_idx, , drop = FALSE], y[train_idx])
-    loo_preds[test_idx] <- mod$predict_fun(fold_models[[k]],
-                                            x[test_idx, , drop = FALSE])
+    loo_preds[test_idx] <- predict_reg(mod, fold_models[[k]],
+                                       x[test_idx, , drop = FALSE],
+                                       "the held-out fold")
     if (verbose) cli_progress_update()
   }
   if (verbose) cli_progress_done()
@@ -112,13 +122,12 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
 
   # Compute CV+ intervals
   if (!is.null(x_new)) {
-    x_new <- validate_x(x_new, "x_new")
-    validate_x_new(x, x_new)
-    yhat_full <- mod$predict_fun(fitted_all, x_new)
+    x_new <- validate_x_new(columns, x_new)
+    yhat_full <- predict_reg(mod, fitted_all, x_new)
     intervals <- cv_plus_intervals(x_new, mod, fold_models, fold_ids,
                                     residuals, alpha, n)
   } else {
-    yhat_full <- mod$predict_fun(fitted_all, x)
+    yhat_full <- predict_reg(mod, fitted_all, x, "training data")
     # For training data: observation i in fold k uses loo_preds[i] as its
     # fold prediction, so we can compute intervals directly
     intervals <- cv_plus_intervals_train(loo_preds, fold_ids, residuals,
@@ -144,7 +153,8 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
     fold_models = fold_models,
     fold_ids = fold_ids,
     residuals = residuals,
-    train_approximation = is.null(x_new)
+    train_approximation = is.null(x_new),
+    columns = columns
   ), class = "predictset_reg")
 }
 
@@ -171,14 +181,15 @@ cv_plus_intervals <- function(x_new, mod, fold_models, fold_ids, residuals,
   # fold_preds_matrix[j, k] = yhat_{-k}(x_new_j)
   fold_preds_matrix <- matrix(NA_real_, nrow = n_new, ncol = n_folds)
   for (k in seq_len(n_folds)) {
-    fold_preds_matrix[, k] <- mod$predict_fun(fold_models[[k]], x_new)
+    fold_preds_matrix[, k] <- predict_reg(mod, fold_models[[k]], x_new)
   }
 
   lower <- numeric(n_new)
   upper <- numeric(n_new)
 
-  k_lo <- floor(alpha * (n + 1))
-  k_hi <- ceiling((1 - alpha) * (n + 1))
+  # floor(alpha (n + 1)) and ceiling((1 - alpha)(n + 1)) add up to n + 1
+  k_hi <- conformal_rank(n, alpha)
+  k_lo <- n + 1 - k_hi
 
   for (j in seq_len(n_new)) {
     # For each training observation i in fold k(i):
@@ -238,8 +249,9 @@ cv_plus_intervals_train <- function(loo_preds, fold_ids, residuals, alpha, n) {
   # upper_value_j = loo_preds[i] + R_j for all j
   # Then take quantiles.
 
-  k_lo <- floor(alpha * (n + 1))
-  k_hi <- ceiling((1 - alpha) * (n + 1))
+  # floor(alpha (n + 1)) and ceiling((1 - alpha)(n + 1)) add up to n + 1
+  k_hi <- conformal_rank(n, alpha)
+  k_lo <- n + 1 - k_hi
 
   sorted_resid <- sort(residuals)
   # lower = loo_preds[i] - sorted_resid[n - k_lo + 1] (since subtracting

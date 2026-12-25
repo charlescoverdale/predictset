@@ -50,8 +50,13 @@ print.predictset_reg <- function(x, ...) {
     )
   }
   if (any(!is.finite(x$upper - x$lower))) {
+    reason <- switch(x$method,
+      weighted = "the test point holds more than {.val {x$alpha * 100}%} of the total weight",
+      mondrian = "too few calibration points in the group for {.code alpha = {x$alpha}}",
+      "too few calibration points for {.code alpha = {x$alpha}}"
+    )
     bullets <- c(bullets,
-      "!" = "{sum(!is.finite(x$upper - x$lower))} interval{?s} {?is/are} unbounded: too few calibration points for {.code alpha = {x$alpha}}."
+      "!" = paste0("{sum(!is.finite(x$upper - x$lower))} interval{?s} {?is/are} unbounded: ", reason, ".")
     )
   }
   cli_bullets(bullets)

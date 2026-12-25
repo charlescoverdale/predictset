@@ -27,6 +27,8 @@
 #' @param model A fitted model object (e.g., from [lm()]), a [make_model()]
 #'   specification, or a formula (which will fit a linear model).
 #' @param x_new A numeric matrix or data frame of new predictor variables.
+#'   Columns are matched to `x` by name when both have column names, and by
+#'   position otherwise.
 #'   If `NULL`, intervals are computed for the training data.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction
 #'   intervals.
@@ -63,6 +65,7 @@
 #' @export
 conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
                                  plus = TRUE, verbose = FALSE, seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
   alpha <- validate_alpha(alpha)
@@ -89,7 +92,8 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
   for (i in seq_len(n)) {
     train_idx <- setdiff(seq_len(n), i)
     loo_models[[i]] <- mod$train_fun(x[train_idx, , drop = FALSE], y[train_idx])
-    loo_preds[i] <- mod$predict_fun(loo_models[[i]], x[i, , drop = FALSE])
+    loo_preds[i] <- predict_reg(mod, loo_models[[i]], x[i, , drop = FALSE],
+                                "the held-out data")
     if (verbose) cli_progress_update()
   }
   if (verbose) cli_progress_done()
@@ -101,15 +105,14 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
 
   # Determine test points
   if (!is.null(x_new)) {
-    x_new <- validate_x(x_new, "x_new")
-    validate_x_new(x, x_new)
+    x_new <- validate_x_new(columns, x_new)
     x_test <- x_new
   } else {
     x_test <- x
   }
 
   # Full-model point predictions
-  yhat_all <- mod$predict_fun(fitted_all, x_test)
+  yhat_all <- predict_reg(mod, fitted_all, x_test)
   n_test <- nrow(x_test)
 
   if (plus) {
@@ -142,7 +145,8 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
     fitted_model = fitted_all,
     model = mod,
     loo_models = loo_models,
-    loo_residuals = loo_residuals
+    loo_residuals = loo_residuals,
+    columns = columns
   ), class = "predictset_reg")
 }
 
@@ -169,11 +173,12 @@ jackknife_plus_intervals <- function(x_test, mod, loo_models, loo_residuals,
   # loo_pred_matrix[j, i] = yhat_{-i}(x_test_j)
   loo_pred_matrix <- matrix(NA_real_, nrow = n_test, ncol = n)
   for (i in seq_len(n)) {
-    loo_pred_matrix[, i] <- mod$predict_fun(loo_models[[i]], x_test)
+    loo_pred_matrix[, i] <- predict_reg(mod, loo_models[[i]], x_test)
   }
 
-  k_lo <- floor(alpha * (n + 1))
-  k_hi <- ceiling((1 - alpha) * (n + 1))
+  # floor(alpha (n + 1)) and ceiling((1 - alpha)(n + 1)) add up to n + 1
+  k_hi <- conformal_rank(n, alpha)
+  k_lo <- n + 1 - k_hi
 
   lower <- numeric(n_test)
   upper <- numeric(n_test)

@@ -7,9 +7,11 @@
 #' @param x A numeric matrix or data frame of predictor variables.
 #' @param y A numeric vector of response values.
 #' @param model A fitted model object (e.g., from [lm()]), a [make_model()]
-#'   specification, or a formula (which will fit a linear model).
+#'   specification, or a formula (which will fit a linear model). The response
+#'   must not be transformed: see Details.
 #' @param x_new A numeric matrix or data frame of new predictor variables for
-#'   which to compute prediction intervals.
+#'   which to compute prediction intervals. Columns are matched to `x` by name
+#'   when both have column names, and by position otherwise.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction
 #'   intervals.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
@@ -20,10 +22,38 @@
 #' @param scale_model A [make_model()] specification for predicting absolute
 #'   residuals (used only when `score_type = "normalized"`). Must return
 #'   positive predictions. If `NULL` and `score_type = "normalized"`, a
-#'   default model is fitted using [lm()] on absolute residuals.
+#'   default model is fitted using [lm()] on absolute residuals. Predictions
+#'   below a tenth of the average scale predicted for the training data are
+#'   raised to that value, with a warning if any are zero or negative.
 #' @param seed Optional random seed for reproducible data splitting. Set for
 #'   the duration of the call only; the global random stream is restored on
 #'   exit.
+#'
+#' @details
+#' A fitted model is refitted on the training split and predicted on the scale
+#' of the response, so a Poisson [glm()] gives predicted means, not logs.
+#'
+#' A formula or fitted model with a transformed response, such as
+#' `log(y) ~ x`, is an error, because the intervals are for `y` as supplied.
+#' For intervals on the log scale, pass `log(y)` as `y`. For intervals on the
+#' original scale, use [make_model()]:
+#'
+#' \preformatted{
+#' make_model(
+#'   train_fun = function(x, y) lm(log(y) ~ ., data = data.frame(y = y, x)),
+#'   predict_fun = function(object, x_new) {
+#'     exp(predict(object, newdata = as.data.frame(x_new)))
+#'   },
+#'   type = "regression"
+#' )
+#' }
+#'
+#' With `score_type = "normalized"` and the default scale model, a straight
+#' line through the absolute residuals can fall to zero or below when the noise
+#' grows faster than linearly. The floor described under `scale_model` keeps
+#' the intervals from becoming very wide there. It uses the training data only,
+#' so the coverage guarantee holds, but a scale model that is always positive
+#' gives narrower intervals.
 #'
 #' @return A `predictset_reg` object (a list) with components:
 #' \describe{
@@ -38,6 +68,8 @@
 #'   \item{n_train}{Number of training observations.}
 #'   \item{fitted_model}{The fitted model object.}
 #'   \item{model}{The `predictset_model` specification.}
+#'   \item{columns}{The training column names, and whether they were supplied.}
+#'   \item{scale_floor}{The smallest scale used (normalised scores only).}
 #' }
 #'
 #' @references
@@ -62,10 +94,10 @@ conformal_split <- function(x, y, model, x_new, alpha = 0.10,
                              cal_fraction = 0.5,
                              score_type = c("absolute", "normalized"),
                              scale_model = NULL, seed = NULL) {
+  columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
-  x_new <- validate_x(x_new, "x_new")
-  validate_x_new(x, x_new)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
   score_type <- match.arg(score_type)
 
@@ -87,41 +119,33 @@ conformal_split <- function(x, y, model, x_new, alpha = 0.10,
   fitted <- mod$train_fun(x_train, y_train)
 
   # Calibration predictions
-  yhat_cal <- mod$predict_fun(fitted, x_cal)
+  yhat_cal <- predict_reg(mod, fitted, x_cal, "calibration data")
 
   if (score_type == "normalized") {
     # Fit scale model on training residuals
-    yhat_train <- mod$predict_fun(fitted, x_train)
+    yhat_train <- predict_reg(mod, fitted, x_train, "training data")
     abs_resid_train <- abs(y_train - yhat_train)
 
     if (is.null(scale_model)) {
-      scale_mod <- make_model(
-        train_fun = function(x, y) lm(y ~ ., data = data.frame(y = y, x)),
-        predict_fun = function(object, x_new) {
-          pmax(as.numeric(predict(object, newdata = as.data.frame(x_new))), MIN_SCALE)
-        },
-        type = "regression"
-      )
+      scale_mod <- formula_model(y ~ ., type = "regression")
     } else {
       scale_mod <- resolve_model(scale_model, type = "regression")
     }
 
     fitted_scale <- scale_mod$train_fun(x_train, abs_resid_train)
-    sigma_cal <- scale_mod$predict_fun(fitted_scale, x_cal)
-    if (any(sigma_cal < 0)) {
-      cli_warn("Scale model produced negative predictions. These will be clipped to {.val {MIN_SCALE}}.")
-    }
-    sigma_cal <- pmax(sigma_cal, MIN_SCALE)
+    # The floor comes from the training data alone, so the scale stays a fixed
+    # function of x at calibration and the coverage guarantee is unaffected.
+    scale_floor <- scale_floor_from(
+      predict_reg(scale_mod, fitted_scale, x_train, "training data")
+    )
+    sigma_cal <- predict_scale(scale_mod, fitted_scale, x_cal, scale_floor,
+                               "calibration data")
     scores <- abs(y_cal - yhat_cal) / sigma_cal
     q <- conformal_quantile(scores, alpha)
 
     # Predictions on new data
-    yhat_new <- mod$predict_fun(fitted, x_new)
-    sigma_new <- scale_mod$predict_fun(fitted_scale, x_new)
-    if (any(sigma_new < 0)) {
-      cli_warn("Scale model produced negative predictions for new data. These will be clipped to {.val {MIN_SCALE}}.")
-    }
-    sigma_new <- pmax(sigma_new, MIN_SCALE)
+    yhat_new <- predict_reg(mod, fitted, x_new)
+    sigma_new <- predict_scale(scale_mod, fitted_scale, x_new, scale_floor)
 
     structure(list(
       pred = yhat_new,
@@ -137,14 +161,16 @@ conformal_split <- function(x, y, model, x_new, alpha = 0.10,
       fitted_model = fitted,
       fitted_scale = fitted_scale,
       model = mod,
-      scale_model = scale_mod
+      scale_model = scale_mod,
+      scale_floor = scale_floor,
+      columns = columns
     ), class = "predictset_reg")
   } else {
     scores <- regression_scores(y_cal, yhat_cal)
     q <- conformal_quantile(scores, alpha)
 
     # Predictions on new data
-    yhat_new <- mod$predict_fun(fitted, x_new)
+    yhat_new <- predict_reg(mod, fitted, x_new)
 
     structure(list(
       pred = yhat_new,
@@ -158,7 +184,27 @@ conformal_split <- function(x, y, model, x_new, alpha = 0.10,
       n_cal = length(split$cal),
       n_train = length(split$train),
       fitted_model = fitted,
-      model = mod
+      model = mod,
+      columns = columns
     ), class = "predictset_reg")
   }
+}
+
+# Dividing by a scale close to zero gives an enormous score, which then sets the
+# width of every interval, so estimates are kept above a share of the average.
+scale_floor_from <- function(sigma_train) {
+  floor <- SCALE_FLOOR * mean(pmax(sigma_train, 0))
+  if (floor > 0) floor else MIN_SCALE
+}
+
+predict_scale <- function(scale_model, fitted_scale, x, floor, data = "x_new") {
+  sigma <- predict_reg(scale_model, fitted_scale, x, data)
+  low <- sum(sigma <= 0)
+  if (low > 0) {
+    cli_warn(c(
+      "The scale model made zero or negative predictions for {low} of {nrow(x)} row{?s} of {data}.",
+      "i" = "Those estimates are raised to {.val {signif(floor, 3)}}. The intervals keep their coverage but may be wider than they need to be."
+    ))
+  }
+  pmax(sigma, floor)
 }

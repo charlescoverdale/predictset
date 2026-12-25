@@ -76,7 +76,7 @@ test_that("validate_x_new catches column mismatch", {
   x_new <- matrix(rnorm(10), ncol = 2)
 
   expect_error(
-    predictset:::validate_x_new(x, x_new),
+    predictset:::validate_x_new(predictset:::x_columns(x), x_new),
     "must have 3 column"
   )
 })

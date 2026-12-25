@@ -15,6 +15,7 @@ coverage_by_bin(object, y_true, bins = 10)
 }
 \value{
 A data frame with columns \code{bin}, \code{coverage}, \code{n}, and \code{mean_width}.
+Coverage is \code{NA} for a bin with missing values in \code{y_true}.
 }
 \description{
 Bins predictions into quantile-based groups and computes coverage within

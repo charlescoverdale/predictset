@@ -22,10 +22,12 @@ conformal_split(
 \item{y}{A numeric vector of response values.}
 
 \item{model}{A fitted model object (e.g., from \code{\link[=lm]{lm()}}), a \code{\link[=make_model]{make_model()}}
-specification, or a formula (which will fit a linear model).}
+specification, or a formula (which will fit a linear model). The response
+must not be transformed: see Details.}
 
 \item{x_new}{A numeric matrix or data frame of new predictor variables for
-which to compute prediction intervals.}
+which to compute prediction intervals. Columns are matched to \code{x} by name
+when both have column names, and by position otherwise.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10} gives 90 percent prediction
 intervals.}
@@ -40,7 +42,9 @@ locally-adaptive interval widths.}
 \item{scale_model}{A \code{\link[=make_model]{make_model()}} specification for predicting absolute
 residuals (used only when \code{score_type = "normalized"}). Must return
 positive predictions. If \code{NULL} and \code{score_type = "normalized"}, a
-default model is fitted using \code{\link[=lm]{lm()}} on absolute residuals.}
+default model is fitted using \code{\link[=lm]{lm()}} on absolute residuals. Predictions
+below a tenth of the average scale predicted for the training data are
+raised to that value, with a warning if any are zero or negative.}
 
 \item{seed}{Optional random seed for reproducible data splitting. Set for
 the duration of the call only; the global random stream is restored on
@@ -60,12 +64,40 @@ A \code{predictset_reg} object (a list) with components:
 \item{n_train}{Number of training observations.}
 \item{fitted_model}{The fitted model object.}
 \item{model}{The \code{predictset_model} specification.}
+\item{columns}{The training column names, and whether they were supplied.}
+\item{scale_floor}{The smallest scale used (normalised scores only).}
 }
 }
 \description{
 Constructs prediction intervals using split conformal inference. The data
 is split into training and calibration sets; nonconformity scores are
 computed on the calibration set and used to form intervals on new data.
+}
+\details{
+A fitted model is refitted on the training split and predicted on the scale
+of the response, so a Poisson \code{\link[=glm]{glm()}} gives predicted means, not logs.
+
+A formula or fitted model with a transformed response, such as
+\code{log(y) ~ x}, is an error, because the intervals are for \code{y} as supplied.
+For intervals on the log scale, pass \code{log(y)} as \code{y}. For intervals on the
+original scale, use \code{\link[=make_model]{make_model()}}:
+
+\preformatted{
+make_model(
+  train_fun = function(x, y) lm(log(y) ~ ., data = data.frame(y = y, x)),
+  predict_fun = function(object, x_new) {
+    exp(predict(object, newdata = as.data.frame(x_new)))
+  },
+  type = "regression"
+)
+}
+
+With \code{score_type = "normalized"} and the default scale model, a straight
+line through the absolute residuals can fall to zero or below when the noise
+grows faster than linearly. The floor described under \code{scale_model} keeps
+the intervals from becoming very wide there. It uses the training data only,
+so the coverage guarantee holds, but a scale model that is always positive
+gives narrower intervals.
 }
 \examples{
 set.seed(42)
