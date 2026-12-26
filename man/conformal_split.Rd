@@ -117,12 +117,12 @@ Distribution-free predictive inference for regression.
 \doi{10.1080/01621459.2017.1307116}
 }
 \seealso{
-Other regression methods: 
-\code{\link{conformal_aci}()},
-\code{\link{conformal_cqr}()},
-\code{\link{conformal_cv}()},
-\code{\link{conformal_jackknife}()},
-\code{\link{conformal_mondrian}()},
-\code{\link{conformal_weighted}()}
+Other regression methods:
+\code{\link[=conformal_aci]{conformal_aci()}},
+\code{\link[=conformal_cqr]{conformal_cqr()}},
+\code{\link[=conformal_cv]{conformal_cv()}},
+\code{\link[=conformal_jackknife]{conformal_jackknife()}},
+\code{\link[=conformal_mondrian]{conformal_mondrian()}},
+\code{\link[=conformal_weighted]{conformal_weighted()}}
 }
 \concept{regression methods}

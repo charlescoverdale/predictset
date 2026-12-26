@@ -69,12 +69,12 @@ print(comp)
 
 }
 \seealso{
-Other diagnostics: 
-\code{\link{conformal_pvalue}()},
-\code{\link{coverage}()},
-\code{\link{coverage_by_bin}()},
-\code{\link{coverage_by_group}()},
-\code{\link{interval_width}()},
-\code{\link{set_size}()}
+Other diagnostics:
+\code{\link[=conformal_pvalue]{conformal_pvalue()}},
+\code{\link[=coverage]{coverage()}},
+\code{\link[=coverage_by_bin]{coverage_by_bin()}},
+\code{\link[=coverage_by_group]{coverage_by_group()}},
+\code{\link[=interval_width]{interval_width()}},
+\code{\link[=set_size]{set_size()}}
 }
 \concept{diagnostics}

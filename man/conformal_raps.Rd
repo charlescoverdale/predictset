@@ -93,9 +93,9 @@ Uncertainty sets for image classifiers using conformal prediction.
 \doi{10.48550/arXiv.2009.14193}
 }
 \seealso{
-Other classification methods: 
-\code{\link{conformal_aps}()},
-\code{\link{conformal_lac}()},
-\code{\link{conformal_mondrian_class}()}
+Other classification methods:
+\code{\link[=conformal_aps]{conformal_aps()}},
+\code{\link[=conformal_lac]{conformal_lac()}},
+\code{\link[=conformal_mondrian_class]{conformal_mondrian_class()}}
 }
 \concept{classification methods}

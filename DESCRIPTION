@@ -28,7 +28,6 @@ Language: en-US
 URL: https://charlescoverdale.github.io/predictset/, https://github.com/charlescoverdale/predictset
 BugReports: https://github.com/charlescoverdale/predictset/issues
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends: R (>= 4.1.0)
 Imports:
     cli (>= 3.6.0),
@@ -47,3 +46,4 @@ Suggests:
     workflows
 VignetteBuilder: knitr
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0

@@ -61,7 +61,10 @@ if (file.exists(src)) {
 # ------------------------------------------------------------------
 # 3. QR code to the paper PDF on the publications page
 # ------------------------------------------------------------------
-paper_url <- "https://charlescoverdale.github.io/files/coverdale_predictset_2026.pdf"
+paper_url <- paste0(
+  "https://github.com/charlescoverdale/predictset/blob/main/",
+  "paper/rj_submit/RJwrapper.pdf"
+)
 
 qr <- qr_code(paper_url, ecl = "M")
 png(
