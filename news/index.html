@@ -65,6 +65,11 @@
 <li><p>README: removed links on 14 author names in the References section whose Google Scholar profile IDs returned HTTP 404 (flagged by the CRAN incoming URL check). The names stay as plain text; working profile links are kept.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> list the class labels as values (<code>"a", "b" and "c"</code>) rather than as one quoted string.</p></li>
 </ul></div>
+<div class="section level3">
+<h3 id="corrected-claims-about-sources-development-version">Corrected claims about sources<a class="anchor" aria-label="anchor" href="#corrected-claims-about-sources-development-version"></a></h3>
+<ul><li>The help for <code><a href="../reference/conformal_lac.html">conformal_lac()</a></code> said that empty prediction sets are part of the method “by design” in Sadinle, Lei and Wasserman (2019). They treat empty sets as a flaw and give two ways to remove them.</li>
+<li>The README’s comparison with <code>probably</code>, <code>conformalInference</code> and MAPIE is redone from their current code. <code>conformalInference</code> has weighted prediction but not conformalized quantile regression, and MAPIE has no Mondrian or weighted method.</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="predictset-040">predictset 0.4.0<a class="anchor" aria-label="anchor" href="#predictset-040"></a></h2><p class="text-muted">CRAN release: 2026-09-08</p>

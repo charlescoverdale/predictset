@@ -56,9 +56,10 @@ conformal_class_split(
 - allow_empty:
 
   Logical. If `FALSE` (the default), an empty prediction set is replaced
-  by the single most probable class. LAC admits empty sets by design
-  (Sadinle, Lei and Wasserman 2019); set `TRUE` to return them.
-  Suppressing empty sets is conservative, never anti-conservative.
+  by the single most probable class. LAC can give an empty set, which
+  Sadinle, Lei and Wasserman (2019) treat as a flaw to be removed; set
+  `TRUE` to return them. Suppressing empty sets is conservative, never
+  anti-conservative.
 
 - seed:
 

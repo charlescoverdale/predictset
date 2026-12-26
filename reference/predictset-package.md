@@ -37,4 +37,9 @@ Useful links:
 ## Author
 
 **Maintainer**: Charles Coverdale <charlesfcoverdale@gmail.com>
-\[copyright holder\]
+([ORCID](https://orcid.org/0009-0005-0405-6153)) \[copyright holder\]
+
+Authors:
+
+- Charles Coverdale <charlesfcoverdale@gmail.com>
+  ([ORCID](https://orcid.org/0009-0005-0405-6153)) \[copyright holder\]

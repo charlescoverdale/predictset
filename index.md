@@ -120,17 +120,17 @@ are base R).
 | Language | R | R | R | Python |
 | Regression | Yes | Yes | Yes | Yes |
 | Classification | Yes | No | No | Yes |
-| Model-agnostic | Yes | tidymodels only | Yes | scikit-learn only |
+| Model-agnostic | Yes | tidymodels only | Yes | Yes |
 | On CRAN | Yes | Yes | No (GitHub only) | N/A |
-| Jackknife+ / CV+ | Yes | CV+ only | Yes | Yes |
-| CQR | Yes | Yes | Yes | Yes |
+| Jackknife+ / CV+ | Yes | CV+ only | Jackknife+ only | Yes |
+| CQR | Yes | Yes | No | Yes |
 | APS / RAPS | Yes | No | No | Yes |
-| Mondrian CP | Yes | No | No | Yes |
-| Weighted CP | Yes | No | No | Yes |
+| Mondrian CP | Yes | No | No | No (has another group-conditional method) |
+| Weighted CP | Yes | No | Yes | No |
 | Adaptive CI | Yes | No | No | Yes |
-| Conditional diagnostics | Yes | No | No | Partial |
-| Dependencies | 1 (plus base R) | 17 | 5 | N/A |
-| Last updated | 2026 | 2025 | 2019 | 2025 |
+| Conditional diagnostics | Yes | No | No | Yes |
+| Dependencies | 1 (plus base R) | 17 | None | N/A |
+| Last updated | 2026 | 2025 | 2022 | 2026 |
 
 **predictset** is designed to complement rather than compete with
 `probably`. If you’re working in the tidymodels ecosystem and only need
@@ -140,7 +140,7 @@ Jackknife+ for regression, and a model-agnostic interface that works
 with any model, not just tidymodels workflows.
 
 `conformalInference` by Ryan Tibshirani was foundational research code,
-but it hasn’t been updated since 2019, isn’t on CRAN, and doesn’t cover
+but it hasn’t been updated since 2022, isn’t on CRAN, and doesn’t cover
 classification.
 
 ------------------------------------------------------------------------
@@ -225,8 +225,9 @@ an empty set is replaced by the single most probable class. Pass
 [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md),
 or
 [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md)
-to get the inversion untouched: empty sets are the defining feature of
-LAC in Sadinle, Lei and Wasserman (2019).
+to get the inversion untouched. Sadinle, Lei and Wasserman (2019), who
+introduced LAC, treat empty sets as a flaw and give two ways to remove
+them.
 
 ------------------------------------------------------------------------
 

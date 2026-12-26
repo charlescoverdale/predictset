@@ -169,7 +169,7 @@
 <td>Yes</td>
 <td>tidymodels only</td>
 <td>Yes</td>
-<td>scikit-learn only</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>On CRAN</td>
@@ -182,14 +182,14 @@
 <td>Jackknife+ / CV+</td>
 <td>Yes</td>
 <td>CV+ only</td>
-<td>Yes</td>
+<td>Jackknife+ only</td>
 <td>Yes</td>
 </tr>
 <tr>
 <td>CQR</td>
 <td>Yes</td>
 <td>Yes</td>
-<td>Yes</td>
+<td>No</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -204,14 +204,14 @@
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
-<td>Yes</td>
+<td>No (has another group-conditional method)</td>
 </tr>
 <tr>
 <td>Weighted CP</td>
 <td>Yes</td>
 <td>No</td>
-<td>No</td>
 <td>Yes</td>
+<td>No</td>
 </tr>
 <tr>
 <td>Adaptive CI</td>
@@ -225,26 +225,26 @@
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
-<td>Partial</td>
+<td>Yes</td>
 </tr>
 <tr>
 <td>Dependencies</td>
 <td>1 (plus base R)</td>
 <td>17</td>
-<td>5</td>
+<td>None</td>
 <td>N/A</td>
 </tr>
 <tr>
 <td>Last updated</td>
 <td>2026</td>
 <td>2025</td>
-<td>2019</td>
-<td>2025</td>
+<td>2022</td>
+<td>2026</td>
 </tr>
 </tbody>
 </table>
 <p><strong>predictset</strong> is designed to complement rather than compete with <code>probably</code>. If you’re working in the tidymodels ecosystem and only need regression intervals, <code>probably</code> integrates neatly with your workflow. <strong>predictset</strong> fills the gaps: classification methods (APS, RAPS, LAC), Jackknife+ for regression, and a model-agnostic interface that works with any model, not just tidymodels workflows.</p>
-<p><code>conformalInference</code> by Ryan Tibshirani was foundational research code, but it hasn’t been updated since 2019, isn’t on CRAN, and doesn’t cover classification.</p>
+<p><code>conformalInference</code> by Ryan Tibshirani was foundational research code, but it hasn’t been updated since 2022, isn’t on CRAN, and doesn’t cover classification.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -310,7 +310,7 @@
 <span><span class="va">result</span><span class="op">$</span><span class="va">sets</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span>   <span class="co"># prediction set for the first observation, e.g. c("A")</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="reference/set_size.html">set_size</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span>  <span class="co"># distribution of set sizes</span></span></code></pre></div>
 <p>The uniform random variable in the APS score is not an optional refinement. Without it the score has an atom at exactly 1, and whenever the model ranks the true class last more often than <code>alpha</code> of the time the conformal quantile is exactly 1 and every set becomes the full label set. <code>randomize = FALSE</code> is available for deterministic output and warns when this happens.</p>
-<p>Prediction sets are the exact inversion of the calibrated score, which can be empty for a test point the model is confident about. By default an empty set is replaced by the single most probable class. Pass <code>allow_empty = TRUE</code> to <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>, <code><a href="reference/conformal_aps.html">conformal_aps()</a></code>, <code><a href="reference/conformal_raps.html">conformal_raps()</a></code>, or <code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code> to get the inversion untouched: empty sets are the defining feature of LAC in Sadinle, Lei and Wasserman (2019).</p>
+<p>Prediction sets are the exact inversion of the calibrated score, which can be empty for a test point the model is confident about. By default an empty set is replaced by the single most probable class. Pass <code>allow_empty = TRUE</code> to <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>, <code><a href="reference/conformal_aps.html">conformal_aps()</a></code>, <code><a href="reference/conformal_raps.html">conformal_raps()</a></code>, or <code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code> to get the inversion untouched. Sadinle, Lei and Wasserman (2019), who introduced LAC, treat empty sets as a flaw and give two ways to remove them.</p>
 <hr>
 </div>
 </div>

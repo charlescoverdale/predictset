@@ -161,6 +161,18 @@ sets, in how a fitted model is refitted, and in
   labels as values (`"a", "b" and "c"`) rather than as one quoted
   string.
 
+### Corrected claims about sources
+
+- The help for
+  [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md)
+  said that empty prediction sets are part of the method “by design” in
+  Sadinle, Lei and Wasserman (2019). They treat empty sets as a flaw and
+  give two ways to remove them.
+- The README’s comparison with `probably`, `conformalInference` and
+  MAPIE is redone from their current code. `conformalInference` has
+  weighted prediction but not conformalized quantile regression, and
+  MAPIE has no Mondrian or weighted method.
+
 ## predictset 0.4.0
 
 CRAN release: 2026-09-08

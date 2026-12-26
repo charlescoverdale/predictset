@@ -92,8 +92,8 @@ position otherwise.</p></dd>
 
 <dt id="arg-allow-empty">allow_empty<a class="anchor" aria-label="anchor" href="#arg-allow-empty"></a></dt>
 <dd><p>Logical. If <code>FALSE</code> (the default), an empty prediction
-set is replaced by the single most probable class. LAC admits empty sets
-by design (Sadinle, Lei and Wasserman 2019); set <code>TRUE</code> to return them.
+set is replaced by the single most probable class. LAC can give an empty set, which Sadinle, Lei and Wasserman (2019)
+treat as a flaw to be removed; set <code>TRUE</code> to return them.
 Suppressing empty sets is conservative, never anti-conservative.</p></dd>
 
 
