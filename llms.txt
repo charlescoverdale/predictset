@@ -329,12 +329,12 @@ prediction with xgboost, keras, lightgbm, or any other model.
 | [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md) | Regression | CV+ | [Barber et al. (2021)](https://doi.org/10.1214/20-AOS1965) |
 | [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md) | Regression | Jackknife+ | [Barber et al. (2021)](https://doi.org/10.1214/20-AOS1965) |
 | [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) | Regression | Conformalized Quantile Regression | [Romano et al. (2019)](https://arxiv.org/abs/1905.03222) |
-| [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md) | Regression | Mondrian (group-conditional) | [Vovk et al. (2005)](https://link.springer.com/book/10.1007/978-3-031-06649-8) |
+| [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md) | Regression | Mondrian (group-conditional) | [Vovk et al. (2005)](https://doi.org/10.1007/b106715) |
 | [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Regression | Weighted conformal (covariate shift) | [Tibshirani et al. (2019)](https://arxiv.org/abs/1904.06019) |
 | [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | Classification | Adaptive Prediction Sets | [Romano, Sesia & Candes (2020)](https://arxiv.org/abs/2006.02544) |
 | [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | Classification | Regularized APS | [Angelopoulos et al. (2021)](https://arxiv.org/abs/2009.14193) |
 | [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) | Classification | Least Ambiguous Classifier | [Sadinle, Lei & Wasserman (2019)](https://doi.org/10.1080/01621459.2017.1395341) |
-| [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | Classification | Mondrian (group-conditional) | [Vovk et al. (2005)](https://link.springer.com/book/10.1007/978-3-031-06649-8) |
+| [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | Classification | Mondrian (group-conditional) | [Vovk et al. (2005)](https://doi.org/10.1007/b106715) |
 | [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md) | Sequential | Adaptive Conformal Inference | [Gibbs & Candes (2021)](https://arxiv.org/abs/2106.00170) |
 | [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md) | Diagnostic | Empirical coverage rate |  |
 | [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md) | Diagnostic | Coverage within subgroups |  |
@@ -629,33 +629,26 @@ by several methodological advances that make it practical for modern
 machine learning:
 
 - **Vovk, Gammerman, Shafer (2005)**. [*Algorithmic Learning in a Random
-  World*](https://link.springer.com/book/10.1007/978-3-031-06649-8).
-  Springer. The foundational book introducing conformal prediction.
+  World*](https://doi.org/10.1007/b106715). Springer. The foundational
+  book introducing conformal prediction.
 - **Lei, G’Sell, Rinaldo, Tibshirani, Wasserman (2018)**.
   [Distribution-free predictive inference for
   regression](https://doi.org/10.1080/01621459.2017.1307116). *Journal
   of the American Statistical Association*, 113(523), 1094–1111.
   Formalises split conformal prediction.
-- **Barber,
-  [Candes](https://scholar.google.com/citations?user=nRQi4O8AAAAJ),
-  Ramdas, Tibshirani (2021)**. [Predictive inference with the
-  Jackknife+](https://doi.org/10.1214/20-AOS1965). *Annals of
+- **Barber, Candes, Ramdas, Tibshirani (2021)**. [Predictive inference
+  with the Jackknife+](https://doi.org/10.1214/20-AOS1965). *Annals of
   Statistics*, 49(1), 486–507. Introduces Jackknife+ and CV+, which
   avoid the efficiency loss from data splitting.
-- **Romano, Patterson,
-  [Candes](https://scholar.google.com/citations?user=nRQi4O8AAAAJ)
-  (2019)**. [Conformalized quantile
+- **Romano, Patterson, Candes (2019)**. [Conformalized quantile
   regression](https://arxiv.org/abs/1905.03222). *NeurIPS 2019*.
   Combines quantile regression with conformal calibration for adaptive
   intervals.
-- **Romano, Sesia,
-  [Candes](https://scholar.google.com/citations?user=nRQi4O8AAAAJ)
-  (2020)**. [Classification with valid and adaptive
-  coverage](https://arxiv.org/abs/2006.02544). *NeurIPS 2020*.
+- **Romano, Sesia, Candes (2020)**. [Classification with valid and
+  adaptive coverage](https://arxiv.org/abs/2006.02544). *NeurIPS 2020*.
   Introduces Adaptive Prediction Sets (APS) for classification.
-- **Angelopoulos, Bates, Malik,
-  [Jordan](https://scholar.google.com/citations?user=iKPWydkAAAAJ)
-  (2021)**. [Uncertainty sets for image classifiers using conformal
+- **Angelopoulos, Bates, Malik, Jordan (2021)**. [Uncertainty sets for
+  image classifiers using conformal
   prediction](https://arxiv.org/abs/2009.14193). *ICLR 2021*. Introduces
   Regularized APS (RAPS) to reduce set sizes.
 - **Sadinle, Lei, Wasserman (2019)**. [Least ambiguous set-valued
@@ -663,16 +656,12 @@ machine learning:
   levels](https://doi.org/10.1080/01621459.2017.1395341). *Journal of
   the American Statistical Association*, 114(525), 223–234. The LAC
   method for classification.
-- **Tibshirani, Barber,
-  [Candes](https://scholar.google.com/citations?user=nRQi4O8AAAAJ),
-  Ramdas (2019)**. [Conformal prediction under covariate
-  shift](https://arxiv.org/abs/1904.06019). *NeurIPS 2019*. Weighted
-  conformal prediction for distribution shift.
-- **Gibbs,
-  [Candes](https://scholar.google.com/citations?user=nRQi4O8AAAAJ)
-  (2021)**. [Adaptive conformal inference under distribution
-  shift](https://arxiv.org/abs/2106.00170). *NeurIPS 2021*. Online alpha
-  adjustment for sequential prediction.
+- **Tibshirani, Barber, Candes, Ramdas (2019)**. [Conformal prediction
+  under covariate shift](https://arxiv.org/abs/1904.06019). *NeurIPS
+  2019*. Weighted conformal prediction for distribution shift.
+- **Gibbs, Candes (2021)**. [Adaptive conformal inference under
+  distribution shift](https://arxiv.org/abs/2106.00170). *NeurIPS 2021*.
+  Online alpha adjustment for sequential prediction.
 
 For an accessible introduction to the field, see Angelopoulos and Bates
 (2023), [A Gentle Introduction to Conformal Prediction and
