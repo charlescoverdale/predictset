@@ -18,7 +18,9 @@ predict(object, newdata, ...)
 
 - newdata:
 
-  A numeric matrix or data frame of new predictor variables.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to the training data by name when both have column names, and
+  by position otherwise.
 
 - ...:
 
@@ -28,7 +30,9 @@ predict(object, newdata, ...)
 
 ## Value
 
-A `predictset_class` object with updated sets and probabilities.
+A `predictset_class` object with updated sets and probabilities, and
+everything else as in `object`, so it can be passed to
+[`predict()`](https://rdrr.io/r/stats/predict.html) again.
 
 ## Examples
 

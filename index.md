@@ -122,7 +122,7 @@ are base R).
 | Classification | Yes | No | No | Yes |
 | Model-agnostic | Yes | tidymodels only | Yes | scikit-learn only |
 | On CRAN | Yes | Yes | No (GitHub only) | N/A |
-| Jackknife+ / CV+ | Yes | No | Yes | Yes |
+| Jackknife+ / CV+ | Yes | CV+ only | Yes | Yes |
 | CQR | Yes | Yes | Yes | Yes |
 | APS / RAPS | Yes | No | No | Yes |
 | Mondrian CP | Yes | No | No | Yes |
@@ -136,7 +136,7 @@ are base R).
 `probably`. If you’re working in the tidymodels ecosystem and only need
 regression intervals, `probably` integrates neatly with your workflow.
 **predictset** fills the gaps: classification methods (APS, RAPS, LAC),
-Jackknife+/CV+ for regression, and a model-agnostic interface that works
+Jackknife+ for regression, and a model-agnostic interface that works
 with any model, not just tidymodels workflows.
 
 `conformalInference` by Ryan Tibshirani was foundational research code,
@@ -243,10 +243,12 @@ LAC in Sadinle, Lei and Wasserman (2019).
 | Covariate shift between train/test | [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Importance-weighted calibration |
 | Sequential/online prediction | [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)\*\* | Adapts to distribution drift over time |
 
-\*Jackknife+ and CV+ have a theoretical coverage guarantee of 1-2α
-(Barber et al. 2021), weaker than split conformal’s 1-α. In practice,
-coverage is typically near 1-α. \*\*ACI provides asymptotic (not
-finite-sample) coverage guarantees.
+\*Both have weaker coverage guarantees than split conformal’s 1-α
+(Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+
+with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1),
+(1-K/n)/(K+1)} (Theorem 4): 0.718 rather than 0.80 at α = 0.10 with 10
+folds and 100 observations. In practice, coverage is typically near 1-α.
+\*\*ACI provides asymptotic (not finite-sample) coverage guarantees.
 
 ------------------------------------------------------------------------
 
@@ -278,11 +280,17 @@ If you’ve already fitted a model, pass it directly. **predictset** reads
 its formula and its call, then refits *that same specification* on each
 conformal training split. This matters: conformal prediction has to
 retrain on the split, so the object you pass is a template, not the
-model that ends up being used. Transformations in the formula
+model that ends up being used. Transformations of the predictors
 ([`poly()`](https://rdrr.io/r/stats/poly.html),
 [`log()`](https://rdrr.io/r/base/Log.html), interactions) and `ranger`
-hyperparameters are preserved. Anything predictset cannot refit raises
-an error pointing you at
+hyperparameters are preserved, and models with a link function (`glm`,
+[`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html),
+[`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)) are
+predicted on the scale of the response. A transformed response, such as
+`log(y) ~ x`, is an error: transform `y` before passing it, or use
+[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
+to back-transform the predictions. Anything else predictset cannot refit
+raises an error pointing you at
 [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
 rather than silently substituting a default.
 
@@ -378,6 +386,14 @@ uncertain at extreme values), standard conformal intervals are too wide
 in low-noise regions and too narrow in high-noise ones. Normalised
 conformal scoring fixes this by scaling residuals by a local estimate of
 variability.
+
+The default estimate is a straight line through the absolute residuals,
+which suits noise that grows roughly linearly, as in this example. If
+the line falls to zero or below, predictset warns and raises those
+estimates to a tenth of the average. Coverage still holds, but a
+`scale_model` that is always positive, or
+[`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md),
+will give narrower intervals.
 
 ``` r
 
@@ -694,7 +710,9 @@ Quantification](https://arxiv.org/abs/2107.07511).
   fewer than 9 calibration points. The same applies per group in
   Mondrian conformal.
 - **Predictors must be numeric.** Encode factors yourself, for example
-  with `stats::model.matrix(~ . - 1, data = x)`.
+  with `stats::model.matrix(~ . - 1, data = x)`. When `x` and `x_new`
+  both have column names they are matched by name, and a missing or
+  extra column is an error; otherwise they are matched by position.
 - **Weighted conformal needs test-point weights.** Supply `weights_new`
   to get the exact procedure of Tibshirani et al. (2019), in which each
   test point receives its own quantile.

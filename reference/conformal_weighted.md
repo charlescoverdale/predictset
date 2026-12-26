@@ -39,7 +39,9 @@ conformal_weighted(
 
 - x_new:
 
-  A numeric matrix or data frame of new predictor variables.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to `x` by name when both have column names, and by position
+  otherwise.
 
 - weights:
 
@@ -51,11 +53,11 @@ conformal_weighted(
 - weights_new:
 
   A numeric vector of importance weights for each observation in
-  `x_new`, with length equal to `nrow(x_new)`. Supplying these gives the
-  exact procedure of Tibshirani et al. (2019), in which each test point
-  receives its own conformal quantile. If `NULL`, the mean calibration
-  weight is substituted for every test point, which is an approximation
-  (see Details).
+  `x_new`, with length equal to `nrow(x_new)`. A weight of zero is
+  allowed. Supplying these gives the exact procedure of Tibshirani et
+  al. (2019), in which each test point receives its own conformal
+  quantile. If `NULL`, the mean calibration weight is substituted for
+  every test point, which is an approximation (see Details).
 
 - alpha:
 

@@ -66,7 +66,9 @@ length as the number of predictions.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with columns <code>group</code>, <code>coverage</code>, <code>n</code>, and <code>target</code>.</p>
+    <p>A data frame with columns <code>group</code>, <code>coverage</code>, <code>n</code>, and <code>target</code>.
+Rows with a missing group are left out, with a warning. Coverage is <code>NA</code>
+for a group with missing values in <code>y_true</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

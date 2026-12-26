@@ -61,7 +61,8 @@ long-run coverage even under distribution shift.</p>
 
 
 <dt id="arg-y-true">y_true<a class="anchor" aria-label="anchor" href="#arg-y-true"></a></dt>
-<dd><p>A numeric vector of true values (sequential).</p></dd>
+<dd><p>A numeric vector of true values (sequential). Missing values
+are an error, because each step depends on whether the last was covered.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>

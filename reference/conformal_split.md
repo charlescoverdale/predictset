@@ -36,12 +36,14 @@ conformal_split(
   A fitted model object (e.g., from
   [`lm()`](https://rdrr.io/r/stats/lm.html)), a
   [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
-  specification, or a formula (which will fit a linear model).
+  specification, or a formula (which will fit a linear model). The
+  response must not be transformed: see Details.
 
 - x_new:
 
   A numeric matrix or data frame of new predictor variables for which to
-  compute prediction intervals.
+  compute prediction intervals. Columns are matched to `x` by name when
+  both have column names, and by position otherwise.
 
 - alpha:
 
@@ -67,6 +69,9 @@ conformal_split(
   `score_type = "normalized"`). Must return positive predictions. If
   `NULL` and `score_type = "normalized"`, a default model is fitted
   using [`lm()`](https://rdrr.io/r/stats/lm.html) on absolute residuals.
+  Predictions below a tenth of the average scale predicted for the
+  training data are raised to that value, with a warning if any are zero
+  or negative.
 
 - seed:
 
@@ -121,6 +126,43 @@ A `predictset_reg` object (a list) with components:
 - model:
 
   The `predictset_model` specification.
+
+- columns:
+
+  The training column names, and whether they were supplied.
+
+- scale_floor:
+
+  The smallest scale used (normalised scores only).
+
+## Details
+
+A fitted model is refitted on the training split and predicted on the
+scale of the response, so a Poisson
+[`glm()`](https://rdrr.io/r/stats/glm.html) gives predicted means, not
+logs.
+
+A formula or fitted model with a transformed response, such as
+`log(y) ~ x`, is an error, because the intervals are for `y` as
+supplied. For intervals on the log scale, pass `log(y)` as `y`. For
+intervals on the original scale, use
+[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md):
+
+
+    make_model(
+      train_fun = function(x, y) lm(log(y) ~ ., data = data.frame(y = y, x)),
+      predict_fun = function(object, x_new) {
+        exp(predict(object, newdata = as.data.frame(x_new)))
+      },
+      type = "regression"
+    )
+
+With `score_type = "normalized"` and the default scale model, a straight
+line through the absolute residuals can fall to zero or below when the
+noise grows faster than linearly. The floor described under
+`scale_model` keeps the intervals from becoming very wide there. It uses
+the training data only, so the coverage guarantee holds, but a scale
+model that is always positive gives narrower intervals.
 
 ## References
 

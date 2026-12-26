@@ -19,7 +19,8 @@ conformal_aci(y_pred, y_true, alpha = 0.1, gamma = 0.005)
 
 - y_true:
 
-  A numeric vector of true values (sequential).
+  A numeric vector of true values (sequential). Missing values are an
+  error, because each step depends on whether the last was covered.
 
 - alpha:
 

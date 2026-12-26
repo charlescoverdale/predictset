@@ -80,7 +80,9 @@ formula.</p></dd>
 
 
 <dt id="arg-x-new">x_new<a class="anchor" aria-label="anchor" href="#arg-x-new"></a></dt>
-<dd><p>A numeric matrix or data frame of new predictor variables.</p></dd>
+<dd><p>A numeric matrix or data frame of new predictor variables.
+Columns are matched to <code>x</code> by name when both have column names, and by
+position otherwise.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -92,7 +94,8 @@ conformal).</p></dd>
 
 <dt id="arg-weights-new">weights_new<a class="anchor" aria-label="anchor" href="#arg-weights-new"></a></dt>
 <dd><p>A numeric vector of importance weights for each
-observation in <code>x_new</code>, with length equal to <code>nrow(x_new)</code>. Supplying
+observation in <code>x_new</code>, with length equal to <code>nrow(x_new)</code>. A weight of
+zero is allowed. Supplying
 these gives the exact procedure of Tibshirani et al. (2019), in which
 each test point receives its own conformal quantile. If <code>NULL</code>, the mean
 calibration weight is substituted for every test point, which is an

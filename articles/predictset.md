@@ -20,8 +20,8 @@ distributional assumptions. The only requirement is that calibration and
 test data are exchangeable (roughly: drawn from the same distribution).
 
 `predictset` implements the main conformal methods from the recent
-literature in a lightweight, model-agnostic R package with only two
-dependencies (`cli` and `stats`).
+literature in a lightweight, model-agnostic R package whose only
+dependency outside base R is `cli`.
 
 ## Quick start: regression
 
@@ -61,7 +61,11 @@ There are three ways to specify a model:
 result <- conformal_split(x, y, model = y ~ ., x_new = x_new)
 ```
 
-**2. Fitted model** (auto-detected for `lm`, `glm`, `ranger`):
+**2. Fitted model** (auto-detected for `lm`, `glm`, `ranger`). It is
+refitted on the training split and predicted on the scale of the
+response. A transformed response, such as `log(y) ~ x`, is an error:
+transform `y` first or use
+[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md):
 
 ``` r
 
@@ -198,8 +202,8 @@ print(comp)
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.89, mean width = 3.388, time = 0.002s
-#> • cv: coverage = 0.89, mean width = 3.308, time = 0.04s
-#> • jackknife: coverage = 0.89, mean width = 3.335, time = 0.723s
+#> • cv: coverage = 0.89, mean width = 3.308, time = 0.035s
+#> • jackknife: coverage = 0.89, mean width = 3.335, time = 0.623s
 ```
 
 ## Choosing a method
@@ -215,10 +219,11 @@ print(comp)
 | Covariate shift between train/test | [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Importance-weighted calibration |
 | Sequential/online prediction | [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)\*\* | Adapts to distribution drift |
 
-\*Jackknife+ and CV+ have a theoretical coverage guarantee of 1-2α
-(Barber et al. 2021), weaker than split conformal’s 1-α. In practice,
-coverage is typically near 1-α. \*\*ACI provides asymptotic (not
-finite-sample) coverage guarantees.
+\*Both have weaker coverage guarantees than split conformal’s 1-α
+(Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+
+with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1),
+(1-K/n)/(K+1)} (Theorem 4). In practice, coverage is typically near 1-α.
+\*\*ACI provides asymptotic (not finite-sample) coverage guarantees.
 
 ## Further reading
 

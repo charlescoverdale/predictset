@@ -81,8 +81,8 @@ samples</strong>, without distributional assumptions. The only
 requirement is that calibration and test data are exchangeable (roughly:
 drawn from the same distribution).</p>
 <p><code>predictset</code> implements the main conformal methods from
-the recent literature in a lightweight, model-agnostic R package with
-only two dependencies (<code>cli</code> and <code>stats</code>).</p>
+the recent literature in a lightweight, model-agnostic R package whose
+only dependency outside base R is <code>cli</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="quick-start-regression">Quick start: regression<a class="anchor" aria-label="anchor" href="#quick-start-regression"></a>
@@ -118,7 +118,10 @@ internally):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span><span class="op">)</span></span></code></pre></div>
 <p><strong>2. Fitted model</strong> (auto-detected for <code>lm</code>,
-<code>glm</code>, <code>ranger</code>):</p>
+<code>glm</code>, <code>ranger</code>). It is refitted on the training
+split and predicted on the scale of the response. A transformed
+response, such as <code>log(y) ~ x</code>, is an error: transform
+<code>y</code> first or use <code><a href="../reference/make_model.html">make_model()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">fit</span>, x_new <span class="op">=</span> <span class="va">x_new</span><span class="op">)</span></span></code></pre></div>
@@ -240,8 +243,8 @@ calibration and efficiency:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Conformal Method Comparison</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">split</span>: coverage = <span style="color: #0000BB;">0.89</span>, mean width = <span style="color: #0000BB;">3.388</span>, time = <span style="color: #0000BB;">0.002</span>s</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.89</span>, mean width = <span style="color: #0000BB;">3.308</span>, time = <span style="color: #0000BB;">0.04</span>s</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">jackknife</span>: coverage = <span style="color: #0000BB;">0.89</span>, mean width = <span style="color: #0000BB;">3.335</span>, time = <span style="color: #0000BB;">0.723</span>s</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.89</span>, mean width = <span style="color: #0000BB;">3.308</span>, time = <span style="color: #0000BB;">0.035</span>s</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">jackknife</span>: coverage = <span style="color: #0000BB;">0.89</span>, mean width = <span style="color: #0000BB;">3.335</span>, time = <span style="color: #0000BB;">0.623</span>s</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-method">Choosing a method<a class="anchor" aria-label="anchor" href="#choosing-a-method"></a>
@@ -309,10 +312,11 @@ calibration and efficiency:</p>
 </tr>
 </tbody>
 </table>
-<p>*Jackknife+ and CV+ have a theoretical coverage guarantee of 1-2α
-(Barber et al. 2021), weaker than split conformal’s 1-α. In practice,
-coverage is typically near 1-α. **ACI provides asymptotic (not
-finite-sample) coverage guarantees.</p>
+<p>*Both have weaker coverage guarantees than split conformal’s 1-α
+(Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+
+with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1),
+(1-K/n)/(K+1)} (Theorem 4). In practice, coverage is typically near 1-α.
+**ACI provides asymptotic (not finite-sample) coverage guarantees.</p>
 </div>
 <div class="section level2">
 <h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>

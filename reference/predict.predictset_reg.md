@@ -18,7 +18,9 @@ predict(object, newdata, ...)
 
 - newdata:
 
-  A numeric matrix or data frame of new predictor variables.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to the training data by name when both have column names, and
+  by position otherwise.
 
 - ...:
 

@@ -73,12 +73,14 @@ computed on the calibration set and used to form intervals on new data.</p>
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
 <dd><p>A fitted model object (e.g., from <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>), a <code><a href="make_model.html">make_model()</a></code>
-specification, or a formula (which will fit a linear model).</p></dd>
+specification, or a formula (which will fit a linear model). The response
+must not be transformed: see Details.</p></dd>
 
 
 <dt id="arg-x-new">x_new<a class="anchor" aria-label="anchor" href="#arg-x-new"></a></dt>
 <dd><p>A numeric matrix or data frame of new predictor variables for
-which to compute prediction intervals.</p></dd>
+which to compute prediction intervals. Columns are matched to <code>x</code> by name
+when both have column names, and by position otherwise.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -101,7 +103,9 @@ locally-adaptive interval widths.</p></dd>
 <dd><p>A <code><a href="make_model.html">make_model()</a></code> specification for predicting absolute
 residuals (used only when <code>score_type = "normalized"</code>). Must return
 positive predictions. If <code>NULL</code> and <code>score_type = "normalized"</code>, a
-default model is fitted using <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> on absolute residuals.</p></dd>
+default model is fitted using <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> on absolute residuals. Predictions
+below a tenth of the average scale predicted for the training data are
+raised to that value, with a warning if any are zero or negative.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -145,8 +149,38 @@ exit.</p></dd>
 <dt>model</dt>
 <dd><p>The <code>predictset_model</code> specification.</p></dd>
 
+<dt>columns</dt>
+<dd><p>The training column names, and whether they were supplied.</p></dd>
+
+<dt>scale_floor</dt>
+<dd><p>The smallest scale used (normalised scores only).</p></dd>
+
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A fitted model is refitted on the training split and predicted on the scale
+of the response, so a Poisson <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> gives predicted means, not logs.</p>
+<p>A formula or fitted model with a transformed response, such as
+<code>log(y) ~ x</code>, is an error, because the intervals are for <code>y</code> as supplied.
+For intervals on the log scale, pass <code>log(y)</code> as <code>y</code>. For intervals on the
+original scale, use <code><a href="make_model.html">make_model()</a></code>:</p>
+<div class="sourceCode"><pre><code><span></span>
+<span><span class="fu"><a href="../reference/make_model.html">make_model</a></span><span class="op">(</span></span>
+<span>  train_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  predict_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span>, <span class="va">x_new</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">object</span>, newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span>,</span>
+<span>  type <span class="op">=</span> <span class="st">"regression"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+
+<p>With <code>score_type = "normalized"</code> and the default scale model, a straight
+line through the absolute residuals can fall to zero or below when the noise
+grows faster than linearly. The floor described under <code>scale_model</code> keeps
+the intervals from becoming very wide there. It uses the training data only,
+so the coverage guarantee holds, but a scale model that is always positive
+gives narrower intervals.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R.J. and Wasserman, L. (2018).

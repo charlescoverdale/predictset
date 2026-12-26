@@ -27,6 +27,7 @@ coverage_by_bin(object, y_true, bins = 10)
 ## Value
 
 A data frame with columns `bin`, `coverage`, `n`, and `mean_width`.
+Coverage is `NA` for a bin with missing values in `y_true`.
 
 ## See also
 

@@ -38,8 +38,9 @@ conformal_jackknife(
 
 - x_new:
 
-  A numeric matrix or data frame of new predictor variables. If `NULL`,
-  intervals are computed for the training data.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to `x` by name when both have column names, and by position
+  otherwise. If `NULL`, intervals are computed for the training data.
 
 - alpha:
 

@@ -45,7 +45,9 @@ conformal_cqr(
 
 - x_new:
 
-  A numeric matrix or data frame of new predictor variables.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to `x` by name when both have column names, and by position
+  otherwise.
 
 - alpha:
 

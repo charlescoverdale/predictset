@@ -37,7 +37,9 @@ conformal_compare(
 
 - x_new:
 
-  A numeric matrix or data frame of new predictor variables.
+  A numeric matrix or data frame of new predictor variables. Columns are
+  matched to `x` by name when both have column names, and by position
+  otherwise.
 
 - y_new:
 
@@ -109,7 +111,7 @@ print(comp)
 #> 
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
-#> • split: coverage = 0.92, mean width = 3.292, time = 0.002s
-#> • cv: coverage = 0.93, mean width = 3.446, time = 0.025s
+#> • split: coverage = 0.92, mean width = 3.292, time = 0.003s
+#> • cv: coverage = 0.93, mean width = 3.446, time = 0.021s
 # }
 ```

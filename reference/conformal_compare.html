@@ -76,7 +76,9 @@ formula.</p></dd>
 
 
 <dt id="arg-x-new">x_new<a class="anchor" aria-label="anchor" href="#arg-x-new"></a></dt>
-<dd><p>A numeric matrix or data frame of new predictor variables.</p></dd>
+<dd><p>A numeric matrix or data frame of new predictor variables.
+Columns are matched to <code>x</code> by name when both have column names, and by
+position otherwise.</p></dd>
 
 
 <dt id="arg-y-new">y_new<a class="anchor" aria-label="anchor" href="#arg-y-new"></a></dt>
@@ -144,8 +146,8 @@ compute empirical coverage.</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Conformal Method Comparison</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">split</span>: coverage = <span style="color: #0000BB;">0.92</span>, mean width = <span style="color: #0000BB;">3.292</span>, time = <span style="color: #0000BB;">0.002</span>s</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.93</span>, mean width = <span style="color: #0000BB;">3.446</span>, time = <span style="color: #0000BB;">0.025</span>s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">split</span>: coverage = <span style="color: #0000BB;">0.92</span>, mean width = <span style="color: #0000BB;">3.292</span>, time = <span style="color: #0000BB;">0.003</span>s</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.93</span>, mean width = <span style="color: #0000BB;">3.446</span>, time = <span style="color: #0000BB;">0.021</span>s</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

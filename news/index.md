@@ -2,6 +2,139 @@
 
 ## predictset (development version)
 
+### Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. Split conformal, CV+, Jackknife+, CQR, Mondrian and
+weighted intervals all matched; the faults were in the classification
+sets, in how a fitted model is refitted, and in
+[`predict()`](https://rdrr.io/r/stats/predict.html).
+
+- [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md),
+  [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md),
+  [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html) include
+  classes whose score equals the quantile. The set rule was a
+  rearrangement of the score, and rounding dropped classes sitting
+  exactly on the threshold. **Results change** for models with few
+  distinct probabilities (trees, nearest neighbours, vote shares): with
+  true probabilities of 0.3 and 0.9 and a 90% target, coverage was 80%
+  and is now 95%. Smooth models such as `glm` give the same sets as
+  before.
+
+- A fitted `glm` with a log or other non-identity link is predicted on
+  the scale of the response. It was predicted on the link scale.
+  **Results change**: a Poisson `glm` with a true mean of 7.39 gave 1.94
+  and now gives 6.97. The same applies to
+  [`mgcv::gam()`](https://rdrr.io/pkg/mgcv/man/gam.html),
+  [`MASS::glm.nb()`](https://rdrr.io/pkg/MASS/man/glm.nb.html),
+  `lme4::glmer()` and `glmmTMB::glmmTMB()`. `VGAM::vglm()` is now an
+  error that points to
+  [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md).
+  Classification with a binomial `glm` was already right.
+
+- A formula or fitted model with a transformed response, such as
+  `log(y) ~ x`, is an error in the regression methods. It was fitted as
+  `y ~ x` without a message. Transform `y` first, or use
+  [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
+  to back-transform the predictions: see
+  [`?conformal_split`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md).
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) on a
+  classification object keeps the RAPS penalties and the Mondrian group
+  quantiles, so its output can be predicted from again. **Results
+  change** for a second call: RAPS coverage was 57% against a 90% target
+  and is now 91%.
+
+- `conformal_split(score_type = "normalized")` warns when the scale
+  model predicts zero or less, including the default one, and raises
+  scale estimates to at least a tenth of the average scale in the
+  training data (was 1e-6). **Results change** where the default
+  straight line reached zero: with noise of `exp(x)` the median width
+  was 296,406 and is now 7, with coverage still at 90%. The floor uses
+  the training data only, so the guarantee is unaffected.
+
+- `x_new` and `newdata` are matched to `x` by column name when both have
+  names, and a missing or extra column is an error. Columns were used by
+  position. **Results change** for models that take a matrix (`glmnet`,
+  `xgboost`) when the order differed: coverage was 25% in one example
+  and is now 85%, the same as with the columns in order. Without names
+  on both sides, position is still used.
+
+- Column names that are not plain R names, such as `"regionNorth East"`
+  from [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html),
+  work in formula models and in the default scale model.
+
+- `ranger(y ~ ., data = d)` is accepted as a fitted model. Only
+  `ranger(formula = y ~ ., ...)` was.
+
+- [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md)
+  returns `NA` when class labels are missing, as it does for intervals,
+  with a warning that gives the number missing. It counted them as
+  misses.
+  [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md)
+  does the same, and says how many rows it leaves out for want of a
+  group.
+
+- Missing predictions from a model, as
+  [`loess()`](https://rdrr.io/r/stats/loess.html) gives outside its
+  range, are an error in the regression methods. They were left out of
+  the calibration scores, or gave `NA` bounds, without a message. So is
+  a `predict_fun` that returns the wrong number of values.
+
+- [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
+  with equal weights of any size gives the split conformal interval.
+  Rounding could push the quantile one rank up: with 9 calibration
+  points and weights of 1/3 it was infinite instead of 1.61. Without
+  `weights_new` it uses the mean calibration weight, as documented,
+  rather than the mean of all the weights.
+
+- The rank of the conformal quantile no longer goes one too high through
+  rounding: `alpha = 0.18` with 149 calibration points used the 124th
+  score, not the 123rd.
+  [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md)
+  and
+  [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)
+  use the same rule. Nothing changes at `alpha` 0.01, 0.05, 0.10 or
+  0.20.
+
+- [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
+  accepts a single test point with weight zero, and
+  [`print()`](https://rdrr.io/r/base/print.html) gives the test weight,
+  not too few calibration points, as the reason for an infinite
+  interval.
+
+- A factor response with an unused level works, and a predictor may be
+  called `y`.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) always names its
+  columns `pred`, `lower` and `upper`. A model that returns a one-column
+  matrix changed them.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws a bar
+  for empty prediction sets, and works on a
+  [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
+  result with no finite interval yet.
+  [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
+  names the steps with missing values.
+
+- The help page for
+  [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md),
+  the README and the vignette give the CV+ guarantee of Barber et
+  al. (2021), Theorem 4. It is slightly below the 1 - 2 alpha stated
+  before: 0.718 rather than 0.80 with 100 observations, 10 folds and
+  `alpha = 0.10`.
+
+- `alpha`, `cal_fraction` and `gamma` of `NA`, and a negative `lambda`
+  in
+  [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md),
+  are refused with a clear message.
+
+- README: `probably` does offer CV+ intervals, through
+  `int_conformal_cv()`.
+
+### Other changes
+
 - [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
   no longer clamps `alpha_t` to \[0.001, 0.999\] after each update.
   Gibbs and Candes (2021) get long-run coverage from the update

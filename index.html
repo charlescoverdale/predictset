@@ -181,7 +181,7 @@
 <tr>
 <td>Jackknife+ / CV+</td>
 <td>Yes</td>
-<td>No</td>
+<td>CV+ only</td>
 <td>Yes</td>
 <td>Yes</td>
 </tr>
@@ -243,7 +243,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>predictset</strong> is designed to complement rather than compete with <code>probably</code>. If you’re working in the tidymodels ecosystem and only need regression intervals, <code>probably</code> integrates neatly with your workflow. <strong>predictset</strong> fills the gaps: classification methods (APS, RAPS, LAC), Jackknife+/CV+ for regression, and a model-agnostic interface that works with any model, not just tidymodels workflows.</p>
+<p><strong>predictset</strong> is designed to complement rather than compete with <code>probably</code>. If you’re working in the tidymodels ecosystem and only need regression intervals, <code>probably</code> integrates neatly with your workflow. <strong>predictset</strong> fills the gaps: classification methods (APS, RAPS, LAC), Jackknife+ for regression, and a model-agnostic interface that works with any model, not just tidymodels workflows.</p>
 <p><code>conformalInference</code> by Ryan Tibshirani was foundational research code, but it hasn’t been updated since 2019, isn’t on CRAN, and doesn’t cover classification.</p>
 <hr>
 </div>
@@ -377,7 +377,7 @@
 </tr>
 </tbody>
 </table>
-<p>*Jackknife+ and CV+ have a theoretical coverage guarantee of 1-2α (Barber et al. 2021), weaker than split conformal’s 1-α. In practice, coverage is typically near 1-α. **ACI provides asymptotic (not finite-sample) coverage guarantees.</p>
+<p>*Both have weaker coverage guarantees than split conformal’s 1-α (Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+ with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1), (1-K/n)/(K+1)} (Theorem 4): 0.718 rather than 0.80 at α = 0.10 with 10 folds and 100 observations. In practice, coverage is typically near 1-α. **ACI provides asymptotic (not finite-sample) coverage guarantees.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -392,7 +392,7 @@
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">fit</span>, x_new <span class="op">=</span> <span class="va">x_new</span><span class="op">)</span></span></code></pre></div>
-<p>If you’ve already fitted a model, pass it directly. <strong>predictset</strong> reads its formula and its call, then refits <em>that same specification</em> on each conformal training split. This matters: conformal prediction has to retrain on the split, so the object you pass is a template, not the model that ends up being used. Transformations in the formula (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>, interactions) and <code>ranger</code> hyperparameters are preserved. Anything predictset cannot refit raises an error pointing you at <code><a href="reference/make_model.html">make_model()</a></code> rather than silently substituting a default.</p>
+<p>If you’ve already fitted a model, pass it directly. <strong>predictset</strong> reads its formula and its call, then refits <em>that same specification</em> on each conformal training split. This matters: conformal prediction has to retrain on the split, so the object you pass is a template, not the model that ends up being used. Transformations of the predictors (<code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>, interactions) and <code>ranger</code> hyperparameters are preserved, and models with a link function (<code>glm</code>, <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code>, <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>) are predicted on the scale of the response. A transformed response, such as <code>log(y) ~ x</code>, is an error: transform <code>y</code> before passing it, or use <code><a href="reference/make_model.html">make_model()</a></code> to back-transform the predictions. Anything else predictset cannot refit raises an error pointing you at <code><a href="reference/make_model.html">make_model()</a></code> rather than silently substituting a default.</p>
 <p><strong>3. Custom model</strong> via <code><a href="reference/make_model.html">make_model()</a></code> (works with anything):</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">xgb_model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_model.html">make_model</a></span><span class="op">(</span></span>
@@ -577,6 +577,7 @@
 <h3 id="normalised-conformal-for-heteroscedastic-data">Normalised conformal for heteroscedastic data<a class="anchor" aria-label="anchor" href="#normalised-conformal-for-heteroscedastic-data"></a>
 </h3>
 <p>When the noise varies across the input space (e.g. predictions are more uncertain at extreme values), standard conformal intervals are too wide in low-noise regions and too narrow in high-noise ones. Normalised conformal scoring fixes this by scaling residuals by a local estimate of variability.</p>
+<p>The default estimate is a straight line through the absolute residuals, which suits noise that grows roughly linearly, as in this example. If the line falls to zero or below, predictset warns and raises those estimates to a tenth of the average. Coverage still holds, but a <code>scale_model</code> that is always positive, or <code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code>, will give narrower intervals.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">500</span></span>
@@ -780,7 +781,7 @@
 <li>
 <strong>Small samples give unbounded intervals, by design.</strong> The conformal quantile is the <code>ceiling((n+1)(1-alpha))</code>-th calibration score. When that index exceeds the number of calibration points, the correct bound is infinite, and predictset returns <code>Inf</code> rather than silently substituting the largest observed score. At <code>alpha = 0.10</code> this means fewer than 9 calibration points. The same applies per group in Mondrian conformal.</li>
 <li>
-<strong>Predictors must be numeric.</strong> Encode factors yourself, for example with <code>stats::model.matrix(~ . - 1, data = x)</code>.</li>
+<strong>Predictors must be numeric.</strong> Encode factors yourself, for example with <code>stats::model.matrix(~ . - 1, data = x)</code>. When <code>x</code> and <code>x_new</code> both have column names they are matched by name, and a missing or extra column is an error; otherwise they are matched by position.</li>
 <li>
 <strong>Weighted conformal needs test-point weights.</strong> Supply <code>weights_new</code> to get the exact procedure of Tibshirani et al. (2019), in which each test point receives its own quantile.</li>
 </ul>

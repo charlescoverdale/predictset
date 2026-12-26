@@ -30,7 +30,8 @@ coverage(object, y_true)
 ## Value
 
 A single numeric value between 0 and 1 representing the empirical
-coverage rate.
+coverage rate, or `NA` with a warning if any value of `y_true` is
+missing.
 
 ## See also
 

@@ -27,7 +27,9 @@ coverage_by_group(object, y_true, groups)
 
 ## Value
 
-A data frame with columns `group`, `coverage`, `n`, and `target`.
+A data frame with columns `group`, `coverage`, `n`, and `target`. Rows
+with a missing group are left out, with a warning. Coverage is `NA` for
+a group with missing values in `y_true`.
 
 ## See also
 
