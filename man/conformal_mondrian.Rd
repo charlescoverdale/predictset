@@ -73,12 +73,12 @@ Vovk, V., Gammerman, A. and Shafer, G. (2005).
 \emph{Algorithmic Learning in a Random World}. Springer.
 }
 \seealso{
-Other regression methods: 
-\code{\link{conformal_aci}()},
-\code{\link{conformal_cqr}()},
-\code{\link{conformal_cv}()},
-\code{\link{conformal_jackknife}()},
-\code{\link{conformal_split}()},
-\code{\link{conformal_weighted}()}
+Other regression methods:
+\code{\link[=conformal_aci]{conformal_aci()}},
+\code{\link[=conformal_cqr]{conformal_cqr()}},
+\code{\link[=conformal_cv]{conformal_cv()}},
+\code{\link[=conformal_jackknife]{conformal_jackknife()}},
+\code{\link[=conformal_split]{conformal_split()}},
+\code{\link[=conformal_weighted]{conformal_weighted()}}
 }
 \concept{regression methods}

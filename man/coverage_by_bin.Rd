@@ -35,12 +35,12 @@ coverage_by_bin(result, y_new, bins = 5)
 
 }
 \seealso{
-Other diagnostics: 
-\code{\link{conformal_compare}()},
-\code{\link{conformal_pvalue}()},
-\code{\link{coverage}()},
-\code{\link{coverage_by_group}()},
-\code{\link{interval_width}()},
-\code{\link{set_size}()}
+Other diagnostics:
+\code{\link[=conformal_compare]{conformal_compare()}},
+\code{\link[=conformal_pvalue]{conformal_pvalue()}},
+\code{\link[=coverage]{coverage()}},
+\code{\link[=coverage_by_group]{coverage_by_group()}},
+\code{\link[=interval_width]{interval_width()}},
+\code{\link[=set_size]{set_size()}}
 }
 \concept{diagnostics}

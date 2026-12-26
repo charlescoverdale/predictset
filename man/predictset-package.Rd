@@ -18,7 +18,12 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} [copyright holder]
+\strong{Maintainer}: Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID}) [copyright holder]
+
+Authors:
+\itemize{
+  \item Charles Coverdale \email{charlesfcoverdale@gmail.com} (\href{https://orcid.org/0009-0005-0405-6153}{ORCID}) [copyright holder]
+}
 
 }
 \concept{conformal prediction}

@@ -65,21 +65,21 @@ The key property is that this guarantee holds in finite samples. It's not asympt
 | Language | R | R | R | Python |
 | Regression | Yes | Yes | Yes | Yes |
 | Classification | Yes | No | No | Yes |
-| Model-agnostic | Yes | tidymodels only | Yes | scikit-learn only |
+| Model-agnostic | Yes | tidymodels only | Yes | Yes |
 | On CRAN | Yes | Yes | No (GitHub only) | N/A |
-| Jackknife+ / CV+ | Yes | CV+ only | Yes | Yes |
-| CQR | Yes | Yes | Yes | Yes |
+| Jackknife+ / CV+ | Yes | CV+ only | Jackknife+ only | Yes |
+| CQR | Yes | Yes | No | Yes |
 | APS / RAPS | Yes | No | No | Yes |
-| Mondrian CP | Yes | No | No | Yes |
-| Weighted CP | Yes | No | No | Yes |
+| Mondrian CP | Yes | No | No | No (has another group-conditional method) |
+| Weighted CP | Yes | No | Yes | No |
 | Adaptive CI | Yes | No | No | Yes |
-| Conditional diagnostics | Yes | No | No | Partial |
-| Dependencies | 1 (plus base R) | 17 | 5 | N/A |
-| Last updated | 2026 | 2025 | 2019 | 2025 |
+| Conditional diagnostics | Yes | No | No | Yes |
+| Dependencies | 1 (plus base R) | 17 | None | N/A |
+| Last updated | 2026 | 2025 | 2022 | 2026 |
 
 **predictset** is designed to complement rather than compete with `probably`. If you're working in the tidymodels ecosystem and only need regression intervals, `probably` integrates neatly with your workflow. **predictset** fills the gaps: classification methods (APS, RAPS, LAC), Jackknife+ for regression, and a model-agnostic interface that works with any model, not just tidymodels workflows.
 
-`conformalInference` by Ryan Tibshirani was foundational research code, but it hasn't been updated since 2019, isn't on CRAN, and doesn't cover classification.
+`conformalInference` by Ryan Tibshirani was foundational research code, but it hasn't been updated since 2022, isn't on CRAN, and doesn't cover classification.
 
 ---
 
@@ -147,7 +147,7 @@ table(set_size(result))  # distribution of set sizes
 
 The uniform random variable in the APS score is not an optional refinement. Without it the score has an atom at exactly 1, and whenever the model ranks the true class last more often than `alpha` of the time the conformal quantile is exactly 1 and every set becomes the full label set. `randomize = FALSE` is available for deterministic output and warns when this happens.
 
-Prediction sets are the exact inversion of the calibrated score, which can be empty for a test point the model is confident about. By default an empty set is replaced by the single most probable class. Pass `allow_empty = TRUE` to `conformal_lac()`, `conformal_aps()`, `conformal_raps()`, or `conformal_mondrian_class()` to get the inversion untouched: empty sets are the defining feature of LAC in Sadinle, Lei and Wasserman (2019).
+Prediction sets are the exact inversion of the calibrated score, which can be empty for a test point the model is confident about. By default an empty set is replaced by the single most probable class. Pass `allow_empty = TRUE` to `conformal_lac()`, `conformal_aps()`, `conformal_raps()`, or `conformal_mondrian_class()` to get the inversion untouched. Sadinle, Lei and Wasserman (2019), who introduced LAC, treat empty sets as a flaw and give two ways to remove them.
 
 ---
 

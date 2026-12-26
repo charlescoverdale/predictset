@@ -84,9 +84,9 @@ print(result)
 
 }
 \seealso{
-Other classification methods: 
-\code{\link{conformal_aps}()},
-\code{\link{conformal_lac}()},
-\code{\link{conformal_raps}()}
+Other classification methods:
+\code{\link[=conformal_aps]{conformal_aps()}},
+\code{\link[=conformal_lac]{conformal_lac()}},
+\code{\link[=conformal_raps]{conformal_raps()}}
 }
 \concept{classification methods}

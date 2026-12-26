@@ -96,12 +96,12 @@ Conformalized quantile regression.
 \doi{10.48550/arXiv.1905.03222}
 }
 \seealso{
-Other regression methods: 
-\code{\link{conformal_aci}()},
-\code{\link{conformal_cv}()},
-\code{\link{conformal_jackknife}()},
-\code{\link{conformal_mondrian}()},
-\code{\link{conformal_split}()},
-\code{\link{conformal_weighted}()}
+Other regression methods:
+\code{\link[=conformal_aci]{conformal_aci()}},
+\code{\link[=conformal_cv]{conformal_cv()}},
+\code{\link[=conformal_jackknife]{conformal_jackknife()}},
+\code{\link[=conformal_mondrian]{conformal_mondrian()}},
+\code{\link[=conformal_split]{conformal_split()}},
+\code{\link[=conformal_weighted]{conformal_weighted()}}
 }
 \concept{regression methods}

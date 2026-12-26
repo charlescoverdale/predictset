@@ -31,13 +31,12 @@ Jackknife+ \citep{barber2021predictive}, conformalized quantile regression
 once limited the framework to toy problems.
 
 R has lagged this development. The \CRANpkg{probably} package provides
-conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does
-not cover classification, Jackknife+, CV+, or any of the methods designed for
+conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does not cover classification, Jackknife+, or the methods designed for
 heterogeneous coverage guarantees. The research code released alongside
 \citet{lei2018distribution}, distributed as the \pkg{conformalInference} GitHub
-repository, is not on CRAN and has not been updated since 2019. Conformal
-classification, group-conditional coverage, and the covariate-shift and
-sequential variants have had no CRAN implementation at all.
+repository, is not on CRAN and has not been updated since 2022. The one CRAN package
+for conformal classification, \pkg{conformalClassification}, was archived in
+May 2026.
 
 \CRANpkg{predictset} fills these gaps. It covers eleven methods across
 regression, classification, and sequential prediction. It ships with a
@@ -269,8 +268,7 @@ meaningfully worse within a subgroup or under a mild distribution shift.
 
 \code{conformal\_mondrian()} (regression) and \code{conformal\_mondrian\_class()}
 (classification) compute a separate calibration quantile per group, so
-each subgroup receives its own coverage guarantee. No other CRAN package
-implements this.
+each subgroup receives its own coverage guarantee.
 
 Figure \ref{fig:mond} shows the benefit on a two-group heteroscedastic
 regression problem where the high-noise group has four times the conditional
@@ -357,9 +355,9 @@ Marginal coverage is insufficient for any setting where failure modes are
 concentrated in subgroups: medical diagnosis by demographic, credit scoring
 by postcode, or insurance pricing by occupational class. A 90 per cent
 marginal guarantee is consistent with 99 per cent coverage on one group and
-60 per cent on another. The point is made explicitly by
-\citet{romano2020malice}, who propose equalised coverage via group-conditional
-calibration as a minimum standard for fair predictive inference.
+60 per cent on another. \citet{romano2020malice} propose equalised coverage as the
+remedy: calibrate within each group, so that every group is covered at the
+same rate.
 
 Mondrian conformal prediction solves the algorithmic side of this problem
 directly. Given a partition of the population into subgroups, it computes a
@@ -450,8 +448,7 @@ finite-sample coverage guarantees, no distributional assumptions, and
 compatibility with any point-prediction model. \CRANpkg{predictset}
 brings that framework to R with eleven methods spanning regression,
 classification, sequential prediction, group-conditional coverage, and
-covariate shift, several of which have had no prior implementation on
-CRAN. The same three-line interface carries across every method, so the
+covariate shift. The same three-line interface carries across every method, so the
 cost of switching from split conformal to Jackknife+, Mondrian, or
 weighted conformal is a single function name. Planned additions include conformal procedures for dependent data
 beyond ACI, helpers for estimating likelihood-ratio weights under

@@ -88,12 +88,12 @@ Predictive inference with the jackknife+.
 \emph{Annals of Statistics}, 49(1), 486--507.
 }
 \seealso{
-Other regression methods: 
-\code{\link{conformal_aci}()},
-\code{\link{conformal_cqr}()},
-\code{\link{conformal_cv}()},
-\code{\link{conformal_mondrian}()},
-\code{\link{conformal_split}()},
-\code{\link{conformal_weighted}()}
+Other regression methods:
+\code{\link[=conformal_aci]{conformal_aci()}},
+\code{\link[=conformal_cqr]{conformal_cqr()}},
+\code{\link[=conformal_cv]{conformal_cv()}},
+\code{\link[=conformal_mondrian]{conformal_mondrian()}},
+\code{\link[=conformal_split]{conformal_split()}},
+\code{\link[=conformal_weighted]{conformal_weighted()}}
 }
 \concept{regression methods}
