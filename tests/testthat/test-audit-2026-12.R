@@ -505,7 +505,7 @@ test_that("plot() works on an ACI series with no finite interval yet", {
 })
 
 test_that("the CV+ help page gives the bound of Theorem 4", {
-  rd <- tools::Rd_db("predictset")
+  rd <- help_db("predictset")
   skip_if_not("conformal_cv.Rd" %in% names(rd))
   txt <- gsub("\\s+", " ", paste(capture.output(tools::Rd2txt(
     rd[["conformal_cv.Rd"]], options = list(underline_titles = FALSE)
