@@ -194,7 +194,7 @@ result <- conformal_split(x, y, model = y ~ ., x_new = x_new)
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (Split Conformal) ────────────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 100 | Calibration: 100 | Predictions: 50
 #> • Conformal quantile: 1.4914
 #> • Median interval width: 2.9828

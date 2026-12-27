@@ -1,7 +1,7 @@
 # Least Ambiguous Classifier Prediction Sets
 
 Constructs prediction sets using the Least Ambiguous Classifier (LAC)
-method. Includes all classes whose predicted probability exceeds
+method. Includes all classes whose predicted probability is at least
 `1 - q`, where `q` is the conformal quantile of `1 - p(true class)`
 scores.
 
@@ -155,7 +155,7 @@ result <- conformal_lac(x, y, model = clf, x_new = x_new)
 print(result)
 #> 
 #> ── Conformal Prediction Sets (Least Ambiguous Classifier) ──────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Classes: "A" and "B"
 #> • Training: 150 | Calibration: 150 | Predictions: 50
 #> • Median set size: 1 | Mean set size: 1

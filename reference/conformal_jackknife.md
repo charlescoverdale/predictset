@@ -1,8 +1,8 @@
 # Jackknife+ Conformal Prediction Intervals
 
 Constructs prediction intervals using the Jackknife+ method of Barber et
-al. (2021). Uses leave-one-out models to form prediction intervals with
-finite-sample coverage guarantees.
+al. (2021), which uses leave-one-out models and has a finite-sample
+coverage guarantee.
 
 ## Usage
 
@@ -41,6 +41,8 @@ conformal_jackknife(
   A numeric matrix or data frame of new predictor variables. Columns are
   matched to `x` by name when both have column names, and by position
   otherwise. If `NULL`, intervals are computed for the training data.
+  These carry no guarantee, because nearly all the leave-one-out models
+  have seen each row.
 
 - alpha:
 
@@ -50,7 +52,8 @@ conformal_jackknife(
 - plus:
 
   Logical. If `TRUE` (default), uses the Jackknife+ method. If `FALSE`,
-  uses the basic jackknife.
+  uses the basic jackknife, which has no coverage guarantee (Barber et
+  al. 2021, Theorem 2).
 
 - verbose:
 
@@ -81,7 +84,8 @@ residuals.
 The Jackknife+ theoretical coverage guarantee is \\1 - 2\alpha\\, not
 \\1 - \alpha\\ (Barber et al. 2021, Theorem 1). This is weaker than
 split conformal's \\1 - \alpha\\ guarantee. In practice, Jackknife+
-coverage is typically much closer to \\1 - \alpha\\.
+coverage is typically much closer to \\1 - \alpha\\. The guarantee needs
+a model whose fit does not depend on the order of the rows.
 
 The interval bounds are the \\\lfloor \alpha (n+1) \rfloor\\-th and
 \\\lceil (1-\alpha)(n+1) \rceil\\-th smallest values. When an index
@@ -119,7 +123,7 @@ result <- conformal_jackknife(x, y, model = y ~ ., x_new = x_new)
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (Jackknife+) ─────────────────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 50 | Calibration: 50 | Predictions: 10
 #> • Median LOO residual: 0.4319
 #> • Median interval width: 3.0956

@@ -1,31 +1,26 @@
-# Getting Started with predictset
+# Getting started with predictset
 
 ## What is conformal prediction?
 
-Machine learning models produce point predictions - a single number for
-regression, a single class for classification. But in practice, you need
-to know *how uncertain* that prediction is.
+A model gives a point prediction: one number for regression, one class
+for classification. Conformal prediction puts a range around it. For a
+target coverage of 90%, it gives:
 
-**Conformal prediction** wraps any model in a layer of calibrated
-uncertainty quantification. Given a target coverage level (say 90%), it
-produces:
+- **prediction intervals** (regression) that contain the true value at
+  least 90% of the time;
+- **prediction sets** (classification) that contain the true class at
+  least 90% of the time.
 
-- **Prediction intervals** (regression) guaranteed to contain the true
-  value at least 90% of the time
-- **Prediction sets** (classification) guaranteed to contain the true
-  class at least 90% of the time
+“Of the time” means averaged over calibration samples and new cases. Any
+one sample can come out a little below. The guarantee holds in finite
+samples and for any distribution. The main requirement is that
+calibration and test data are exchangeable, roughly that they are drawn
+from the same distribution. Some methods need a little more, and the
+help page of each says what.
 
-The key property: this guarantee holds in **finite samples**, without
-distributional assumptions. The only requirement is that calibration and
-test data are exchangeable (roughly: drawn from the same distribution).
+## Regression
 
-`predictset` implements the main conformal methods from the recent
-literature in a lightweight, model-agnostic R package whose only
-dependency outside base R is `cli`.
-
-## Quick start: regression
-
-Split conformal prediction with a linear model using formula shorthand:
+Split conformal prediction, with a linear model given as a formula:
 
 ``` r
 
@@ -35,53 +30,54 @@ set.seed(42)
 n <- 500
 x <- matrix(rnorm(n * 5), ncol = 5)
 y <- x[, 1] * 2 + x[, 2] + rnorm(n)
-x_new <- matrix(rnorm(100 * 5), ncol = 5)
+x_new <- matrix(rnorm(200 * 5), ncol = 5)
+y_new <- x_new[, 1] * 2 + x_new[, 2] + rnorm(200)
 
 result <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
-print(result)
+result
 #> 
 #> ── Conformal Prediction Intervals (Split Conformal) ────────────────────────────
-#> • Coverage target: "90%"
-#> • Training: 250 | Calibration: 250 | Predictions: 100
-#> • Conformal quantile: 1.876
-#> • Median interval width: 3.7519
+#> • Coverage target: 90%
+#> • Training: 250 | Calibration: 250 | Predictions: 200
+#> • Conformal quantile: 1.8466
+#> • Median interval width: 3.6933
 ```
 
-The `alpha` parameter controls the miscoverage rate: `alpha = 0.10`
-targets 90% coverage.
+`alpha = 0.10` asks for 90% coverage. The bounds are in `result$lower`
+and `result$upper`, and
+[`predict()`](https://rdrr.io/r/stats/predict.html) gives them for more
+data later.
 
-## Model interface
+## Three ways to give a model
 
-There are three ways to specify a model:
+**A formula** fits [`lm()`](https://rdrr.io/r/stats/lm.html), as above.
 
-**1. Formula shorthand** (fits `lm` internally):
+**A fitted model** that keeps its formula and call, such as `lm`, `glm`
+or `ranger`. It is refitted on the training half of the data and
+predicted on the scale of the response:
 
 ``` r
 
-result <- conformal_split(x, y, model = y ~ ., x_new = x_new)
+fit <- lm(y ~ X1 + X2, data = data.frame(y = y, x))
+colnames(x) <- colnames(x_new) <- paste0("X", 1:5)
+result <- conformal_split(x, y, model = fit, x_new = x_new)
 ```
 
-**2. Fitted model** (auto-detected for `lm`, `glm`, `ranger`). It is
-refitted on the training split and predicted on the scale of the
-response. A transformed response, such as `log(y) ~ x`, is an error:
-transform `y` first or use
+A transformed response, such as `log(y) ~ x`, is an error: transform `y`
+first or use
+[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md).
+Write settings in the call as values (`span = 0.5`) and not as
+variables, because the refit reads the call again. predictset warns when
+it finds a variable it cannot check.
+
+**Anything else**, through
 [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md):
 
 ``` r
 
-fit <- lm(y ~ ., data = data.frame(y = y, x))
-result <- conformal_split(x, y, model = fit, x_new = x_new)
-```
-
-**3. Custom model** via
-[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
-(works with anything):
-
-``` r
-
-rf <- make_model(
+forest <- make_model(
   train_fun = function(x, y) {
-    ranger::ranger(y ~ ., data = data.frame(y = y, x))
+    ranger::ranger(y ~ ., data = data.frame(y = y, x), seed = 1)
   },
   predict_fun = function(object, x_new) {
     predict(object, data = as.data.frame(x_new))$predictions
@@ -89,26 +85,32 @@ rf <- make_model(
   type = "regression"
 )
 
-result <- conformal_split(x, y, model = rf, x_new = x_new)
+conformal_split(x, y, model = forest, x_new = x_new)
+#> 
+#> ── Conformal Prediction Intervals (Split Conformal) ────────────────────────────
+#> • Coverage target: 90%
+#> • Training: 250 | Calibration: 250 | Predictions: 200
+#> • Conformal quantile: 2.1904
+#> • Median interval width: 4.3809
 ```
 
-## Classification with Adaptive Prediction Sets
+## Classification
 
-APS produces prediction sets that adapt to the difficulty of each
-observation. Easy cases get small sets (often a single class), while
-ambiguous cases get larger sets.
+Adaptive prediction sets (APS) are small where the model is sure of the
+class and larger where it is not. The labels below are random, with
+probabilities that depend on `x`, so some cases cannot be settled:
 
 ``` r
 
 set.seed(42)
-n <- 600
-x <- matrix(rnorm(n * 4), ncol = 4)
-y <- factor(ifelse(x[, 1] > 0.5, "A", ifelse(x[, 2] > 0, "B", "C")))
-x_new <- matrix(rnorm(100 * 4), ncol = 4)
+n <- 900
+xc <- matrix(rnorm(n * 4), ncol = 4)
+scores <- exp(1.5 * cbind(A = xc[, 1], B = xc[, 2], C = 0))
+yc <- factor(apply(scores, 1, function(s) sample(c("A", "B", "C"), 1, prob = s)))
 
-clf <- make_model(
+forest_class <- make_model(
   train_fun = function(x, y) {
-    ranger::ranger(y ~ ., data = data.frame(y = y, x), probability = TRUE)
+    ranger::ranger(y ~ ., data = data.frame(y = y, x), probability = TRUE, seed = 1)
   },
   predict_fun = function(object, x_new) {
     predict(object, data = as.data.frame(x_new))$predictions
@@ -116,123 +118,90 @@ clf <- make_model(
   type = "classification"
 )
 
-# APS is randomised by default, which is the method as published. Pass `seed`
-# for reproducible sets; `randomize = FALSE` gives deterministic but materially
-# more conservative ones.
-result <- conformal_aps(x, y, model = clf, x_new = x_new, alpha = 0.10, seed = 1)
-print(result)
-
-# Most predictions are a single class; ambiguous ones include 2-3
-table(set_size(result))
+sets <- conformal_aps(xc[1:600, ], yc[1:600], model = forest_class,
+                      x_new = xc[601:900, ], alpha = 0.10, seed = 1)
+table(set_size(sets))
+#> 
+#>   1   2   3 
+#>  19 187  94
+coverage(sets, yc[601:900])
+#> [1] 0.92
 ```
 
-## Mondrian conformal: group-conditional coverage
+APS uses random numbers, as published. Pass `seed` for the same sets
+each time. `randomize = FALSE` avoids them, at the cost of larger sets.
 
-Standard conformal guarantees *marginal* coverage (across all test
-points), but coverage can vary across subgroups. Mondrian conformal
-computes a separate quantile for each group, guaranteeing coverage
-*within* each subgroup. This is critical for fairness and regulatory
-compliance.
+## Coverage within groups
+
+The guarantee is an average over all cases, and coverage can be too low
+in one group and too high in another. Mondrian conformal finds a
+separate quantile for each group, so that the guarantee holds within
+each one:
 
 ``` r
 
 set.seed(42)
-n <- 600
+n <- 1000
 x <- matrix(rnorm(n * 3), ncol = 3)
-groups <- factor(ifelse(x[, 1] > 0, "high", "low"))
+groups <- ifelse(x[, 1] > 0, "high", "low")
 y <- x[, 1] * 2 + ifelse(groups == "high", 3, 0.5) * rnorm(n)
-x_new <- matrix(rnorm(200 * 3), ncol = 3)
-groups_new <- factor(ifelse(x_new[, 1] > 0, "high", "low"))
+x_new <- matrix(rnorm(1000 * 3), ncol = 3)
+groups_new <- ifelse(x_new[, 1] > 0, "high", "low")
+y_new <- x_new[, 1] * 2 + ifelse(groups_new == "high", 3, 0.5) * rnorm(1000)
 
-result <- conformal_mondrian(x, y, model = y ~ ., x_new = x_new,
-                              groups = groups, groups_new = groups_new)
-
-# Check per-group coverage
-y_new <- x_new[, 1] * 2 + ifelse(groups_new == "high", 3, 0.5) * rnorm(200)
-coverage_by_group(result, y_new, groups_new)
+pooled <- conformal_split(x, y, model = y ~ ., x_new = x_new)
+coverage_by_group(pooled, y_new, groups_new)
 #>   group  coverage   n target
-#> 1  high 0.8672566 113    0.9
-#> 2   low 0.8850575  87    0.9
+#> 1  high 0.7804391 501    0.9
+#> 2   low 1.0000000 499    0.9
+
+by_group <- conformal_mondrian(x, y, model = y ~ ., x_new = x_new,
+                               groups = groups, groups_new = groups_new)
+coverage_by_group(by_group, y_new, groups_new)
+#>   group  coverage   n target
+#> 1  high 0.8682635 501    0.9
+#> 2   low 0.9158317 499    0.9
 ```
 
-## Diagnostics
+Each group needs enough calibration cases of its own: at least 9 at
+`alpha = 0.10`. Below that its intervals are unbounded, with a warning.
 
-After producing predictions, use diagnostic functions to evaluate
-calibration and efficiency:
+## Checking the result
+
+With known outcomes to compare against,
+[`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md)
+gives the share covered,
+[`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md)
+shows whether it holds across the range of predictions, and
+[`interval_width()`](https://charlescoverdale.github.io/predictset/reference/interval_width.md)
+or
+[`set_size()`](https://charlescoverdale.github.io/predictset/reference/set_size.md)
+show how precise the result is:
 
 ``` r
 
-# Empirical coverage (should be close to 1 - alpha)
-coverage(result, y_test)
-
-# Average interval width (regression) - narrower is better
-mean(interval_width(result))
-
-# Prediction set sizes (classification) - smaller is better
-table(set_size(result))
-
-# Coverage within subgroups (fairness check)
-coverage_by_group(result, y_test, groups = groups_test)
-
-# Coverage by prediction quantile bin
-coverage_by_bin(result, y_test, bins = 5)
-
-# Conformal p-values for outlier detection
-pvals <- conformal_pvalue(result$scores, new_scores)
+coverage(pooled, y_new)
+#> [1] 0.89
+coverage_by_bin(pooled, y_new, bins = 4)
+#>   bin coverage   n mean_width
+#> 1   1    1.000 250   7.177661
+#> 2   2    0.996 250   7.177661
+#> 3   3    0.768 250   7.177661
+#> 4   4    0.796 250   7.177661
+mean(interval_width(pooled))
+#> [1] 7.177661
 ```
 
-## Comparing methods
-
-Benchmark multiple conformal methods side-by-side with
-[`conformal_compare()`](https://charlescoverdale.github.io/predictset/reference/conformal_compare.md):
+[`conformal_compare()`](https://charlescoverdale.github.io/predictset/reference/conformal_compare.md)
+runs several methods on the same data:
 
 ``` r
 
-set.seed(42)
-n <- 500
-x <- matrix(rnorm(n * 3), ncol = 3)
-y <- x[, 1] * 2 + rnorm(n)
-x_new <- matrix(rnorm(200 * 3), ncol = 3)
-y_new <- x_new[, 1] * 2 + rnorm(200)
-
-comp <- conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
-                           methods = c("split", "cv", "jackknife"))
-print(comp)
+conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
+                  methods = c("split", "cv"), seed = 1)
 #> 
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
-#> • split: coverage = 0.89, mean width = 3.388, time = 0.001s
-#> • cv: coverage = 0.89, mean width = 3.308, time = 0.027s
-#> • jackknife: coverage = 0.89, mean width = 3.335, time = 0.443s
+#> • split: coverage = 0.91, mean width = 7.871, time = 0.002s
+#> • cv: coverage = 0.896, mean width = 7.34, time = 0.194s
 ```
-
-## Choosing a method
-
-| Scenario | Recommended method | Why |
-|----|----|----|
-| Large dataset, speed matters | [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md) | Single model fit, fastest |
-| Small dataset, need tight intervals | [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md) or [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)\* | Uses all data for training and calibration |
-| Heteroscedastic data | [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) or `conformal_split(..., score_type = "normalized")` | Adaptive interval widths |
-| Multi-class classification | [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | Adaptive set sizes, randomised by default |
-| Classification with many classes | [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | Regularized APS, smaller sets |
-| Coverage must hold per subgroup | [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md) / [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | Group-conditional guarantees |
-| Covariate shift between train/test | [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Importance-weighted calibration |
-| Sequential/online prediction | [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)\*\* | Adapts to distribution drift |
-
-\*Both have weaker coverage guarantees than split conformal’s 1-α
-(Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+
-with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1),
-(1-K/n)/(K+1)} (Theorem 4). In practice, coverage is typically near 1-α.
-\*\*ACI provides asymptotic (not finite-sample) coverage guarantees.
-
-## Further reading
-
-- Angelopoulos & Bates (2023). [A Gentle Introduction to Conformal
-  Prediction and Distribution-Free Uncertainty
-  Quantification](https://arxiv.org/abs/2107.07511). The best accessible
-  introduction.
-- Barber, Candes, Ramdas, Tibshirani (2021). [Predictive inference with
-  the Jackknife+](https://doi.org/10.1214/20-AOS1965). Jackknife+ and
-  CV+ methods.
-- Romano, Sesia, Candes (2020). [Classification with valid and adaptive
-  coverage](https://arxiv.org/abs/2006.02544). APS for classification.

@@ -18,7 +18,8 @@ conformal_pvalue(scores, new_scores)
 
 - new_scores:
 
-  A numeric vector of nonconformity scores for new observations.
+  A numeric vector of nonconformity scores for new observations. A
+  missing score has a missing p-value.
 
 ## Value
 

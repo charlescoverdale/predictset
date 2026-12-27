@@ -61,6 +61,10 @@ A list with components:
 
 ## Details
 
+Each interval uses the residuals of every earlier step. Until there are
+enough of them the interval is the whole line, for the first 9 steps at
+`alpha = 0.10`. Those steps count as covered in `coverage`.
+
 ACI provides asymptotic coverage guarantees under distribution drift,
 not the finite-sample guarantees of split conformal prediction. The
 long-run average coverage converges to \\1 - \alpha\\ as the sequence
@@ -77,7 +81,9 @@ whole real line, and when \\\alpha_t \ge 1\\ it is empty (returned as
 because the update telescopes, for any sequence of length \\T\\ the
 miscoverage rate is within \\(\max(\alpha, 1 - \alpha) + \gamma) /
 (\gamma T)\\ of \\\alpha\\ (Gibbs and Candes, 2021). Clipping
-\\\alpha_t\\ to a fixed range discards misses and breaks this bound.
+\\\alpha_t\\ to a fixed range discards misses and breaks this bound. At
+the default \\\gamma\\ of 0.005 the bound says nothing useful for
+sequences shorter than about 200 steps.
 
 Results are sensitive to \\\gamma\\: too small and the method cannot
 track a shift, too large and \\\alpha_t\\ becomes volatile. Gibbs and
@@ -89,6 +95,10 @@ learning rates; that extension is not implemented here.
 Gibbs, I. and Candes, E. (2021). Adaptive conformal inference under
 distribution shift. *Advances in Neural Information Processing Systems*,
 34.
+
+Gibbs, I. and Candes, E.J. (2024). Conformal inference for online
+prediction with arbitrary distribution shifts. *Journal of Machine
+Learning Research*, 25(162), 1-36.
 
 ## See also
 

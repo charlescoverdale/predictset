@@ -118,9 +118,10 @@ result <- conformal_mondrian_class(x, y, model = clf, x_new = x_new,
 print(result)
 #> 
 #> ── Conformal Prediction Sets (Mondrian (Group-Conditional)) ────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Classes: "A" and "B"
 #> • Training: 200 | Calibration: 200 | Predictions: 50
+#> • Conformal quantile by group: high 2.22e-16, low 2.22e-16
 #> • Median set size: 1 | Mean set size: 1
 # }
 ```

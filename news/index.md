@@ -4,11 +4,12 @@
 
 ### Bug fixes
 
-These came from an audit of every exported function against independent
-calculations. Split conformal, CV+, Jackknife+, CQR, Mondrian and
-weighted intervals all matched; the faults were in the classification
-sets, in how a fitted model is refitted, and in
-[`predict()`](https://rdrr.io/r/stats/predict.html).
+These came from checking every exported function against a second
+version written from its paper. The bounds of split conformal, CV+,
+Jackknife+, CQR, Mondrian and weighted intervals all matched. The faults
+were in the classification sets, in how a fitted model is refitted, and
+in [`predict()`](https://rdrr.io/r/stats/predict.html) and the
+diagnostics.
 
 - [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md),
   [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md),
@@ -60,6 +61,67 @@ sets, in how a fitted model is refitted, and in
   `xgboost`) when the order differed: coverage was 25% in one example
   and is now 85%, the same as with the columns in order. Without names
   on both sides, position is still used.
+
+- A fitted model is refitted with the settings it was supplied with. The
+  refit reads the model’s call again, and a setting given as a variable
+  was looked up at that point. **Results change** when the variable had
+  changed: forests fitted in a loop over `min.node.size` were all
+  refitted with the last value, and `quantreg::rq(tau = k)` could be
+  refitted at another quantile. Settings that the fitted object keeps
+  are now taken from it. For the rest there is a warning that names the
+  variable.
+
+- [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md),
+  [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md)
+  and
+  [`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md)
+  stop when the true values for intervals are text or a factor. They
+  compared numbers as text: 0.69 instead of 0.97 in one example.
+
+- [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md)
+  can give an empty interval, with its lower bound above its upper one,
+  where the quantile models are too wide.
+  [`interval_width()`](https://charlescoverdale.github.io/predictset/reference/interval_width.md)
+  gives these a width of 0, not a negative one, and
+  [`print()`](https://rdrr.io/r/base/print.html) counts them.
+
+- Models that return a plain vector of probabilities for a single row,
+  as [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html)
+  does, work. They were an error.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) on a
+  [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
+  object warns whenever the weights are unequal and `weights_new` is
+  missing. It was silent when the object had been made for one new row.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) stops when given
+  an argument it does not use, such as `groups_new` for a split
+  conformal object. It ignored them.
+
+- The plot methods accept `main`, `xlab`, `ylab` and `ylim`, which were
+  an error. With more than `max_points` cases they draw evenly spaced
+  ones and not a random choice, which moved the user’s random numbers.
+
+- Printing a Mondrian object shows the quantile of each group. It showed
+  the pooled quantile, which no interval used.
+
+- [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)
+  without `x_new` marks its result as an approximation for the training
+  data, as
+  [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md)
+  does.
+
+- [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md)
+  no longer warns when `quantiles` does not span `1 - alpha`. Coverage
+  holds for any pair, and Romano et al. (2019) advise tuning them.
+
+- `n_folds`, `bins`, `k_reg`, `max_points`, `plus`, `randomize`,
+  `allow_empty` and `verbose` are checked.
+  [`conformal_pvalue()`](https://charlescoverdale.github.io/predictset/reference/conformal_pvalue.md)
+  stops when calibration scores are missing.
+
+- Error messages no longer need a package that might not be installed:
+  rlang, which cli uses to raise them, is now declared.
 
 - Column names that are not plain R names, such as `"regionNorth East"`
   from [`model.matrix()`](https://rdrr.io/r/stats/model.matrix.html),
@@ -130,9 +192,6 @@ sets, in how a fitted model is refitted, and in
   [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md),
   are refused with a clear message.
 
-- README: `probably` does offer CV+ intervals, through
-  `int_conformal_cv()`.
-
 ### Other changes
 
 - [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
@@ -147,27 +206,38 @@ sets, in how a fitted model is refitted, and in
   is now 0.101 and 0.100. Results change wherever `alpha_t` would have
   left \[0.001, 0.999\].
 
-- README: removed the link to the technical working paper, which was
-  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
-  returns HTTP 404.
-
-- README: removed links on 14 author names in the References section
-  whose Google Scholar profile IDs returned HTTP 404 (flagged by the
-  CRAN incoming URL check). The names stay as plain text; working
-  profile links are kept.
-
 - [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) list the class
   labels as values (`"a", "b" and "c"`) rather than as one quoted
   string.
 
+- The README and the guide are rewritten, and every result in them now
+  comes from running their code. The covariate shift example had shifted
+  three predictors and weighted for one.
+
 ### Corrected claims about sources
+
+- DESCRIPTION promised a finite-sample guarantee for every method.
+  Adaptive conformal inference has a long-run one, the weighted method
+  needs the true likelihood ratio, and the basic jackknife
+  (`plus = FALSE`) has none (Barber et al. 2021, Theorem 2).
+
+- The help for
+  [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md)
+  said that a larger `lambda` can cost coverage. It cannot (Angelopoulos
+  et al. 2021, Proposition 1).
+
+- The help for
+  [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
+  cited Equation 5 of Tibshirani et al. (2019). The method is Corollary
+  1, and equation 10 of the arXiv version.
 
 - The help for
   [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md)
   said that empty prediction sets are part of the method “by design” in
   Sadinle, Lei and Wasserman (2019). They treat empty sets as a flaw and
   give two ways to remove them.
+
 - The README’s comparison with `probably`, `conformalInference` and
   MAPIE is redone from their current code. `conformalInference` has
   weighted prediction but not conformalized quantile regression, and

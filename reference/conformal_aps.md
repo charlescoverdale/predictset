@@ -137,7 +137,7 @@ result <- conformal_aps(x, y, model = clf, x_new = x_new)
 print(result)
 #> 
 #> ── Conformal Prediction Sets (Adaptive Prediction Sets) ────────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Classes: "A", "B", and "C"
 #> • Training: 150 | Calibration: 150 | Predictions: 50
 #> • Median set size: 3 | Mean set size: 2.62

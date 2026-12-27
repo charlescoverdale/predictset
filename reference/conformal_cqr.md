@@ -61,9 +61,10 @@ conformal_cqr(
 
   The nominal lower and upper quantiles targeted by `model_lower` and
   `model_upper`. Default `c(0.05, 0.95)`. These are recorded on the
-  returned object and checked for consistency with `alpha`: CQR is most
-  efficient when `quantiles` spans `1 - alpha`. The models themselves
-  are supplied by the user, so this argument does not fit them.
+  returned object. The models themselves are supplied by the user, so
+  this argument does not fit them. The two need not span `1 - alpha`:
+  coverage holds for any pair, and Romano et al. (2019) note that tuning
+  them can shorten the intervals.
 
 - seed:
 
@@ -82,6 +83,10 @@ Interval quality depends on the underlying quantile models. Poorly
 calibrated quantile models produce valid but potentially wide intervals.
 For best results, use proper quantile regression models (e.g.
 `quantreg::rq()`) rather than shifted mean predictions.
+
+When the quantile models are too wide, the conformal step brings the
+bounds closer together, and where the models are nearly equal the lower
+bound can pass the upper. Such an interval is empty, and has width 0.
 
 ## References
 
@@ -131,7 +136,7 @@ result <- conformal_cqr(x, y, model_lo, model_hi, x_new = x_new)
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (Conformalized Quantile Regression) ──────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 100 | Calibration: 100 | Predictions: 20
 #> • Conformal quantile: -0.038
 #> • Median interval width: 2.924

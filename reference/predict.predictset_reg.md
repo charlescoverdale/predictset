@@ -33,6 +33,11 @@ predict(object, newdata, ...)
 
 A data frame with columns `pred`, `lower`, and `upper`.
 
+## Details
+
+A weighted object predicted without `weights_new` gets one quantile for
+every row, with a warning. That is not the exact method.
+
 ## Examples
 
 ``` r

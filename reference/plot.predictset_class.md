@@ -18,7 +18,8 @@ plot(x, ...)
 - ...:
 
   Additional arguments passed to
-  [`barplot()`](https://rdrr.io/r/graphics/barplot.html).
+  [`barplot()`](https://rdrr.io/r/graphics/barplot.html), such as `main`
+  or `xlab`.
 
 ## Value
 

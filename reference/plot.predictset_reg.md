@@ -19,12 +19,13 @@ plot(x, max_points = 200, ...)
 - max_points:
 
   Maximum number of points to display. Default `200`. If there are more
-  predictions, a random subset is shown.
+  predictions, that many are shown, evenly spaced by predicted value.
 
 - ...:
 
   Additional arguments passed to
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), such as
+  `main`, `xlab` or `ylim`.
 
 ## Value
 

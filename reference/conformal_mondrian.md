@@ -106,9 +106,9 @@ result <- conformal_mondrian(x, y, model = y ~ ., x_new = x_new,
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (Mondrian (Group-Conditional)) ───────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 200 | Calibration: 200 | Predictions: 50
-#> • Conformal quantile: 2.3299
+#> • Conformal quantile by group: high 3.043, low 0.9595
 #> • Median interval width: 6.0854
 # }
 ```

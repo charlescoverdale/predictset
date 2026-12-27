@@ -126,7 +126,7 @@ result <- conformal_cv(x, y, model = y ~ ., x_new = x_new, n_folds = 5)
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (CV+) ────────────────────────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 200 | Calibration: 200 | Predictions: 20
 #> • Median residual: 0.6838
 #> • Median interval width: 3.175

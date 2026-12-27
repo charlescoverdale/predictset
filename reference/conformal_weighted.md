@@ -82,11 +82,16 @@ component is the median conformal quantile across test points;
 
 ## Details
 
-Tibshirani et al. (2019), Equation 5, defines the weighted conformal
-quantile using the test-point weight \\w(X\_{n+1})\\, which is known at
-test time. Each test point therefore receives a different quantile, and
-that per-point adaptation is the mechanism by which the method corrects
-for covariate shift. Supply `weights_new` to obtain it.
+Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv
+version, define the weighted conformal quantile using the test-point
+weight \\w(X\_{n+1})\\, which is known at test time. Each test point
+therefore receives a different quantile, and that per-point adaptation
+is the mechanism by which the method corrects for covariate shift.
+Supply `weights_new` to obtain it.
+
+The coverage guarantee holds when the weights are proportional to the
+true likelihood ratio of test to training covariates, over every
+covariate that shifts. With estimated weights it is approximate.
 
 A test point whose weight is large relative to the calibration weights
 receives an infinite quantile: the point mass at \\+\infty\\ carries
@@ -128,7 +133,8 @@ set.seed(42)
 n <- 400
 x <- matrix(rnorm(n * 3), ncol = 3)
 y <- x[, 1] * 2 + rnorm(n)
-x_new <- matrix(rnorm(50 * 3, mean = 1), ncol = 3)
+# Only the first column shifts
+x_new <- cbind(rnorm(50, mean = 1), matrix(rnorm(50 * 2), ncol = 2))
 
 # Likelihood ratio of the test density to the training density
 w <- dnorm(x[, 1], mean = 1) / dnorm(x[, 1], mean = 0)
@@ -140,7 +146,7 @@ result <- conformal_weighted(x, y, model = y ~ ., x_new = x_new,
 print(result)
 #> 
 #> ── Conformal Prediction Intervals (Weighted Conformal) ─────────────────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Training: 200 | Calibration: 200 | Predictions: 50
 #> • Conformal quantile: 1.5614 to 1.9626 across test points (median 1.5614)
 #> • Median interval width: 3.1229

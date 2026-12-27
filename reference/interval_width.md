@@ -16,7 +16,10 @@ interval_width(object)
 
 ## Value
 
-A numeric vector of interval widths.
+A numeric vector of interval widths. An empty interval, with its lower
+bound above its upper one, has width 0.
+[`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md)
+can return them.
 
 ## See also
 

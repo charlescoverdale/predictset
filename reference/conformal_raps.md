@@ -61,8 +61,9 @@ conformal_raps(
 
 - lambda:
 
-  Regularization strength. Default `0.01`. Larger values produce smaller
-  prediction sets at the potential cost of coverage.
+  Regularization strength, zero or more. Default `0.01`. Larger values
+  penalize large sets more, which usually makes sets smaller but less
+  adaptive to hard cases. Coverage holds for any value.
 
 - randomize:
 
@@ -128,7 +129,7 @@ result <- conformal_raps(x, y, model = clf, x_new = x_new,
 print(result)
 #> 
 #> ── Conformal Prediction Sets (Regularized Adaptive Prediction Sets) ────────────
-#> • Coverage target: "90%"
+#> • Coverage target: 90%
 #> • Classes: "A", "B", and "C"
 #> • Training: 150 | Calibration: 150 | Predictions: 50
 #> • Median set size: 3 | Mean set size: 2.62
