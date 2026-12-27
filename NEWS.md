@@ -2,10 +2,11 @@
 
 ## Bug fixes
 
-These came from an audit of every exported function against independent
-calculations. Split conformal, CV+, Jackknife+, CQR, Mondrian and weighted
-intervals all matched; the faults were in the classification sets, in how a
-fitted model is refitted, and in `predict()`.
+These came from checking every exported function against a second version
+written from its paper. The bounds of split conformal, CV+, Jackknife+, CQR,
+Mondrian and weighted intervals all matched. The faults were in the
+classification sets, in how a fitted model is refitted, and in `predict()` and
+the diagnostics.
 
 * `conformal_lac()`, `conformal_class_split()`, `conformal_mondrian_class()`
   and `predict()` include classes whose score equals the quantile. The set
@@ -46,6 +47,52 @@ fitted model is refitted, and in `predict()`.
   `xgboost`) when the order differed: coverage was 25% in one example and is
   now 85%, the same as with the columns in order. Without names on both
   sides, position is still used.
+
+* A fitted model is refitted with the settings it was supplied with. The refit
+  reads the model's call again, and a setting given as a variable was looked
+  up at that point. **Results change** when the variable had changed: forests
+  fitted in a loop over `min.node.size` were all refitted with the last value,
+  and `quantreg::rq(tau = k)` could be refitted at another quantile. Settings
+  that the fitted object keeps are now taken from it. For the rest there is a
+  warning that names the variable.
+
+* `coverage()`, `coverage_by_group()` and `coverage_by_bin()` stop when the
+  true values for intervals are text or a factor. They compared numbers as
+  text: 0.69 instead of 0.97 in one example.
+
+* `conformal_cqr()` can give an empty interval, with its lower bound above its
+  upper one, where the quantile models are too wide. `interval_width()` gives
+  these a width of 0, not a negative one, and `print()` counts them.
+
+* Models that return a plain vector of probabilities for a single row, as
+  `nnet::multinom()` does, work. They were an error.
+
+* `predict()` on a `conformal_weighted()` object warns whenever the weights are
+  unequal and `weights_new` is missing. It was silent when the object had been
+  made for one new row.
+
+* `predict()` stops when given an argument it does not use, such as `groups_new`
+  for a split conformal object. It ignored them.
+
+* The plot methods accept `main`, `xlab`, `ylab` and `ylim`, which were an
+  error. With more than `max_points` cases they draw evenly spaced ones and not
+  a random choice, which moved the user's random numbers.
+
+* Printing a Mondrian object shows the quantile of each group. It showed the
+  pooled quantile, which no interval used.
+
+* `conformal_jackknife()` without `x_new` marks its result as an approximation
+  for the training data, as `conformal_cv()` does.
+
+* `conformal_cqr()` no longer warns when `quantiles` does not span `1 - alpha`.
+  Coverage holds for any pair, and Romano et al. (2019) advise tuning them.
+
+* `n_folds`, `bins`, `k_reg`, `max_points`, `plus`, `randomize`, `allow_empty`
+  and `verbose` are checked. `conformal_pvalue()` stops when calibration scores
+  are missing.
+
+* Error messages no longer need a package that might not be installed: rlang,
+  which cli uses to raise them, is now declared.
 
 * Column names that are not plain R names, such as `"regionNorth East"` from
   `model.matrix()`, work in formula models and in the default scale model.
@@ -96,8 +143,6 @@ fitted model is refitted, and in `predict()`.
 * `alpha`, `cal_fraction` and `gamma` of `NA`, and a negative `lambda` in
   `conformal_raps()`, are refused with a clear message.
 
-* README: `probably` does offer CV+ intervals, through `int_conformal_cv()`.
-
 ## Other changes
 
 * `conformal_aci()` no longer clamps `alpha_t` to [0.001, 0.999] after each
@@ -110,18 +155,23 @@ fitted model is refitted, and in `predict()`.
   at `gamma = 0.05` and 0.116 at `gamma = 0.1`; it is now 0.101 and 0.100.
   Results change wherever `alpha_t` would have left [0.001, 0.999].
 
-* README: removed the link to the technical working paper, which was
-  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
-  returns HTTP 404.
-
-* README: removed links on 14 author names in the References section whose
-  Google Scholar profile IDs returned HTTP 404 (flagged by the CRAN incoming
-  URL check). The names stay as plain text; working profile links are kept.
-
 * `print()` and `summary()` list the class labels as values
   (`"a", "b" and "c"`) rather than as one quoted string.
 
+* The README and the guide are rewritten, and every result in them now comes
+  from running their code. The covariate shift example had shifted three
+  predictors and weighted for one.
+
 ## Corrected claims about sources
+
+* DESCRIPTION promised a finite-sample guarantee for every method. Adaptive
+  conformal inference has a long-run one, the weighted method needs the true
+  likelihood ratio, and the basic jackknife (`plus = FALSE`) has none (Barber
+  et al. 2021, Theorem 2).
+* The help for `conformal_raps()` said that a larger `lambda` can cost
+  coverage. It cannot (Angelopoulos et al. 2021, Proposition 1).
+* The help for `conformal_weighted()` cited Equation 5 of Tibshirani et al.
+  (2019). The method is Corollary 1, and equation 10 of the arXiv version.
 
 * The help for `conformal_lac()` said that empty prediction sets are part of
   the method "by design" in Sadinle, Lei and Wasserman (2019). They treat

@@ -10,7 +10,8 @@ interval_width(object)
 \item{object}{A \code{predictset_reg} object.}
 }
 \value{
-A numeric vector of interval widths.
+A numeric vector of interval widths. An empty interval, with its lower
+bound above its upper one, has width 0. \code{\link[=conformal_cqr]{conformal_cqr()}} can return them.
 }
 \description{
 Returns the width of each prediction interval.

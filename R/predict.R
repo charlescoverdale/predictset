@@ -14,6 +14,10 @@
 #'
 #' @return A data frame with columns `pred`, `lower`, and `upper`.
 #'
+#' @details
+#' A weighted object predicted without `weights_new` gets one quantile for every
+#' row, with a warning. That is not the exact method.
+#'
 #' @examples
 #' set.seed(42)
 #' x <- matrix(rnorm(200 * 3), ncol = 3)
@@ -26,7 +30,8 @@
 #' @export
 predict.predictset_reg <- function(object, newdata, ...) {
   newdata <- validate_newdata(object, newdata)
-  dots <- list(...)
+  dots <- check_dots(list(...), switch(object$method, mondrian = "groups_new",
+                                       weighted = "weights_new"), object$method)
 
   if (object$method == "cqr") {
     lo_pred <- predict_reg(object$model$lower, object$fitted_model$lower,
@@ -125,11 +130,12 @@ predict.predictset_reg <- function(object, newdata, ...) {
 #' @export
 predict.predictset_class <- function(object, newdata, ...) {
   newdata <- validate_newdata(object, newdata)
-  dots <- list(...)
+  dots <- check_dots(list(...), if (object$method == "mondrian") "groups_new",
+                     object$method)
 
   probs_new <- label_probs(
     object$model$predict_fun(object$fitted_model, newdata),
-    object$classes
+    object$classes, nrow(newdata)
   )
   validate_probs(probs_new, object$classes, "predicted probability matrix")
 
@@ -164,6 +170,21 @@ predict.predictset_class <- function(object, newdata, ...) {
   object
 }
 
+# An argument the method does not use would otherwise be ignored in silence.
+check_dots <- function(dots, allowed, method) {
+  given <- names(dots)
+  if (is.null(given)) given <- rep("", length(dots))
+  bad <- setdiff(given, allowed)
+  if (length(bad) > 0) {
+    bad[bad == ""] <- "(unnamed)"
+    cli_abort(c(
+      "{.fn predict} does not use {.arg {bad}} for a {.val {method}} object.",
+      "i" = if (!is.null(allowed)) "It takes {.arg {allowed}}."
+    ))
+  }
+  dots
+}
+
 # Objects saved by earlier versions do not record the training columns.
 validate_newdata <- function(object, newdata) {
   if (is.null(object$columns)) {
@@ -188,7 +209,7 @@ check_groups_new <- function(groups_new, n_new) {
 # quantile. Without them it can only reuse the summary quantile from fitting.
 weighted_predict_quantile <- function(object, weights_new, n_new) {
   if (is.null(weights_new)) {
-    if (length(unique(object$quantile_by_point)) > 1) {
+    if (length(unique(object$cal_weights)) > 1) {
       cli_warn(c(
         "{.arg weights_new} not supplied to {.fn predict}.",
         "i" = "Falling back to the median conformal quantile from fitting, which is not the exact weighted procedure."

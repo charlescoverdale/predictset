@@ -1,0 +1,67 @@
+# A refit must be the model that was supplied, whatever has happened since to
+# the variables in its call.
+
+linear <- function() {
+  set.seed(1)
+  d <- data.frame(a = rnorm(200), b = rnorm(200))
+  d$y <- 2 * d$a + d$b^2 + rnorm(200)
+  d
+}
+new_rows <- cbind(a = c(-1, 0, 1), b = c(0, 1, 2))
+
+test_that("ranger models fitted in a loop keep their own settings", {
+  skip_if_not_installed("ranger")
+  d <- linear()
+  fits <- list()
+  for (size in c(1, 60)) {
+    fits <- c(fits, list(ranger::ranger(y ~ a + b, data = d, min.node.size = size,
+                                        num.trees = 30, seed = 1)))
+  }
+  sizes <- vapply(fits, function(m) {
+    expect_no_warning(r <- conformal_split(as.matrix(d[1:2]), d$y, m, new_rows, seed = 1))
+    r$fitted_model$min.node.size
+  }, numeric(1))
+  expect_equal(sizes, c(1, 60))
+})
+
+test_that("a glm keeps the family it was fitted with", {
+  d <- linear()
+  d$n <- rpois(200, exp(d$a / 2))
+  fam <- poisson()
+  m <- glm(n ~ a, family = fam, data = d)
+  fam <- gaussian()
+  r <- conformal_split(as.matrix(d[1:2]), d$n, m, new_rows, seed = 1)
+  expect_equal(r$fitted_model$family$family, "poisson")
+})
+
+test_that("a setting that is not kept on the object is a warning", {
+  d <- linear()
+  k <- 0.3
+  m <- loess(y ~ a, data = d, span = k)
+  k <- 0.9
+  expect_warning(
+    try(conformal_split(as.matrix(d[1:2]), d$y, m, cbind(a = 0, b = 0), seed = 1), silent = TRUE),
+    "span = k"
+  )
+  # A value in the call, or a package's function, cannot change
+  expect_no_warning(conformal_split(as.matrix(d[1:2]), d$y, lm(y ~ a, data = d), new_rows))
+  expect_no_warning(conformal_split(as.matrix(d[1:2]), d$y,
+                                    glm(y ~ a, family = gaussian, data = d), new_rows))
+})
+
+test_that("a refit finds variables where the model was fitted", {
+  fit_inside <- function(d) {
+    keep <- 0.8
+    loess(y ~ a, data = d, span = keep, surface = "direct")
+  }
+  d <- linear()
+  # loess() looks its data up in base R's namespace, `span` in the formula's
+  r <- suppressWarnings(conformal_split(as.matrix(d[1:2]), d$y, fit_inside(d), new_rows, seed = 1))
+  expect_equal(r$fitted_model$pars$span, 0.8)
+})
+
+test_that("printing a refitted model does not print its data", {
+  d <- linear()
+  r <- conformal_split(as.matrix(d[1:2]), d$y, lm(y ~ a, data = d), new_rows)
+  expect_lt(sum(nchar(capture.output(print(r$fitted_model)))), 400)
+})

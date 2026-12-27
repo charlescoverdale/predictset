@@ -9,16 +9,21 @@
 \arguments{
 \item{x}{A \code{predictset_aci} object.}
 
-\item{max_points}{Maximum number of points to display. Default \code{500}.}
+\item{max_points}{Maximum number of points to display, evenly spaced. Default
+\code{500}.}
 
-\item{...}{Additional arguments (currently unused).}
+\item{...}{Additional arguments for the top panel, passed to \code{\link[=plot]{plot()}}, such as
+\code{main} or \code{ylim}.}
 }
 \value{
 The input object, invisibly.
 }
 \description{
 Creates a two-panel base R plot. The top panel shows prediction intervals
-over time; the bottom panel shows the adaptive alpha trace.
+over time; the bottom panel shows the adaptive alpha trace. Steps whose
+interval is the whole line or empty have nothing to draw, and are counted in
+a message. The two panels fill the page, so the chart cannot share one with
+others through \code{par(mfrow = )}.
 }
 \examples{
 set.seed(42)

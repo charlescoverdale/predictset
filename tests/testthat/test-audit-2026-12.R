@@ -163,10 +163,17 @@ test_that("predict() can be called on its own output", {
                                         seed = 1)
   )
   for (fit in fits) {
+    again <- function(object, rows) {
+      if (fit$method == "mondrian") {
+        predict(object, new$x[rows, ], groups_new = new$g[rows])
+      } else {
+        predict(object, new$x[rows, ])
+      }
+    }
     expect_no_warning({
-      first <- predict(fit, new$x, groups_new = new$g)
-      second <- predict(first, new$x, groups_new = new$g)
-      third <- predict(second, new$x[1:7, ], groups_new = new$g[1:7])
+      first <- again(fit, 1:300)
+      second <- again(first, 1:300)
+      third <- again(second, 1:7)
     })
     expect_equal(first$sets, fit$sets)
     expect_equal(second$sets, fit$sets)

@@ -10,9 +10,11 @@
 \item{x}{A \code{predictset_reg} object.}
 
 \item{max_points}{Maximum number of points to display. Default \code{200}.
-If there are more predictions, a random subset is shown.}
+If there are more predictions, that many are shown, evenly spaced by
+predicted value.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot]{plot()}}.}
+\item{...}{Additional arguments passed to \code{\link[=plot]{plot()}}, such as \code{main}, \code{xlab} or
+\code{ylim}.}
 }
 \value{
 The input object, invisibly.

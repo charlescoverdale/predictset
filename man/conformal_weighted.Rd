@@ -61,11 +61,15 @@ may have different distributions. Importance weights re-weight the
 calibration scores to account for this shift.
 }
 \details{
-Tibshirani et al. (2019), Equation 5, defines the weighted conformal
-quantile using the test-point weight \eqn{w(X_{n+1})}, which is known at
-test time. Each test point therefore receives a different quantile, and
+Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
+define the weighted conformal quantile using the test-point weight
+\eqn{w(X_{n+1})}, which is known at test time. Each test point therefore receives a different quantile, and
 that per-point adaptation is the mechanism by which the method corrects for
 covariate shift. Supply \code{weights_new} to obtain it.
+
+The coverage guarantee holds when the weights are proportional to the true
+likelihood ratio of test to training covariates, over every covariate that
+shifts. With estimated weights it is approximate.
 
 A test point whose weight is large relative to the calibration weights
 receives an infinite quantile: the point mass at \eqn{+\infty} carries more
@@ -83,7 +87,8 @@ set.seed(42)
 n <- 400
 x <- matrix(rnorm(n * 3), ncol = 3)
 y <- x[, 1] * 2 + rnorm(n)
-x_new <- matrix(rnorm(50 * 3, mean = 1), ncol = 3)
+# Only the first column shifts
+x_new <- cbind(rnorm(50, mean = 1), matrix(rnorm(50 * 2), ncol = 2))
 
 # Likelihood ratio of the test density to the training density
 w <- dnorm(x[, 1], mean = 1) / dnorm(x[, 1], mean = 0)

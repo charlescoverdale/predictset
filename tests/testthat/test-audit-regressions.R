@@ -400,7 +400,7 @@ test_that("plot() survives unbounded intervals", {
 
 # --- CQR ----------------------------------------------------------------------
 
-test_that("conformal_cqr records quantiles and flags a mismatch with alpha", {
+test_that("conformal_cqr records quantiles, whatever they span", {
   mlo <- make_model(function(x, y) lm(y ~ ., data.frame(y = y, x)),
                     function(o, xn) predict(o, as.data.frame(xn)) - 1.5,
                     "regression")
@@ -416,10 +416,11 @@ test_that("conformal_cqr records quantiles and flags a mismatch with alpha", {
                        quantiles = c(0.05, 0.95), seed = 1)
   expect_equal(ok$quantiles, c(0.05, 0.95))
 
-  expect_warning(
+  # Romano et al. (2019) tune them, so a pair that does not span 1 - alpha is
+  # no reason for a warning
+  expect_no_warning(
     conformal_cqr(x, y, mlo, mhi, x_new = x_new, alpha = 0.10,
-                   quantiles = c(0.25, 0.75), seed = 1),
-    "alpha"
+                   quantiles = c(0.25, 0.75), seed = 1)
   )
   expect_error(
     conformal_cqr(x, y, mlo, mhi, x_new = x_new, quantiles = c(0.95, 0.05)),

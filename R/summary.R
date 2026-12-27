@@ -7,7 +7,7 @@
 #'
 #' @export
 summary.predictset_reg <- function(object, ...) {
-  widths <- object$upper - object$lower
+  widths <- interval_width(object)
   method_names <- c(
     split = "Split Conformal",
     cv_plus = "CV+",
@@ -20,7 +20,7 @@ summary.predictset_reg <- function(object, ...) {
 
   cli_h1("Summary: {method_names[object$method]}")
   cli_bullets(c(
-    "*" = "Coverage target: {.val {(1 - object$alpha) * 100}%}",
+    "*" = "Coverage target: {(1 - object$alpha) * 100}%",
     "*" = "Number of predictions: {.val {length(object$pred)}}",
     "*" = "Training observations: {.val {object$n_train}}",
     "*" = "Calibration observations: {.val {object$n_cal}}"
@@ -41,7 +41,10 @@ summary.predictset_reg <- function(object, ...) {
     " " = "Med: {.val {round(median(object$scores), 4)}}",
     " " = "Max: {.val {round(max(object$scores), 4)}}"
   )
-  if (!object$method %in% c("cv_plus", "jackknife_plus")) {
+  if (object$method == "mondrian") {
+    by_group <- mondrian_quantiles(object)
+    score_bullets <- c(score_bullets, " " = "Conformal quantile by group: {by_group}")
+  } else if (!object$method %in% c("cv_plus", "jackknife_plus")) {
     score_bullets <- c(score_bullets,
       " " = "Conformal quantile: {.val {round(object$quantile, 4)}}"
     )
@@ -69,7 +72,7 @@ summary.predictset_class <- function(object, ...) {
 
   cli_h1("Summary: {method_names[object$method]}")
   cli_bullets(c(
-    "*" = "Coverage target: {.val {(1 - object$alpha) * 100}%}",
+    "*" = "Coverage target: {(1 - object$alpha) * 100}%",
     "*" = "Classes: {.val {object$classes}}",
     "*" = "Number of predictions: {.val {length(object$sets)}}",
     "*" = "Training observations: {.val {object$n_train}}",

@@ -11,6 +11,10 @@
 #' For best results, use proper quantile regression models (e.g.
 #' \code{quantreg::rq()}) rather than shifted mean predictions.
 #'
+#' When the quantile models are too wide, the conformal step brings the bounds
+#' closer together, and where the models are nearly equal the lower bound can
+#' pass the upper. Such an interval is empty, and has width 0.
+#'
 #' @param x A numeric matrix or data frame of predictor variables.
 #' @param y A numeric vector of response values.
 #' @param model_lower A [make_model()] specification for the lower quantile
@@ -24,9 +28,10 @@
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param quantiles The nominal lower and upper quantiles targeted by
 #'   `model_lower` and `model_upper`. Default `c(0.05, 0.95)`. These are
-#'   recorded on the returned object and checked for consistency with `alpha`:
-#'   CQR is most efficient when `quantiles` spans `1 - alpha`. The models
-#'   themselves are supplied by the user, so this argument does not fit them.
+#'   recorded on the returned object. The models themselves are supplied by the
+#'   user, so this argument does not fit them. The two need not span
+#'   `1 - alpha`: coverage holds for any pair, and Romano et al. (2019) note
+#'   that tuning them can shorten the intervals.
 #' @param seed Optional random seed.
 #'
 #' @return A `predictset_reg` object. See [conformal_split()] for details.
@@ -82,7 +87,7 @@ conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
     cli_abort("{.arg x} and {.arg y} must have the same number of observations.")
   }
 
-  quantiles <- validate_quantiles(quantiles, alpha)
+  quantiles <- validate_quantiles(quantiles)
 
   mod_lo <- resolve_model(model_lower, type = "regression")
 
@@ -129,10 +134,7 @@ conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
   ), class = "predictset_reg")
 }
 
-
-# The nominal quantile spread should match the target coverage. A mismatch is
-# legal but costs efficiency, so it is worth saying out loud.
-validate_quantiles <- function(quantiles, alpha) {
+validate_quantiles <- function(quantiles) {
   if (!is.numeric(quantiles) || length(quantiles) != 2 || any(is.na(quantiles))) {
     cli_abort("{.arg quantiles} must be a numeric vector of length 2.")
   }
@@ -141,13 +143,6 @@ validate_quantiles <- function(quantiles, alpha) {
   }
   if (quantiles[1] >= quantiles[2]) {
     cli_abort("{.arg quantiles} must be increasing: {.code quantiles[1] < quantiles[2]}.")
-  }
-  spread <- quantiles[2] - quantiles[1]
-  if (abs(spread - (1 - alpha)) > 1e-8) {
-    cli_warn(c(
-      "{.arg quantiles} spans {.val {round(spread, 4)}} but {.arg alpha} targets {.val {round(1 - alpha, 4)}} coverage.",
-      "i" = "Coverage is still guaranteed, but intervals will be wider than necessary. Fit the quantile models at {.val {alpha / 2}} and {.val {1 - alpha / 2}}."
-    ))
   }
   quantiles
 }

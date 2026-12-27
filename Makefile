@@ -1,38 +1,21 @@
-# Build the R Journal-style paper.
+# Build the paper: figures first, then the PDF.
 #
-# Layout expected:
-#   paper/
-#   ├── make_figures.R       # regenerates figures
-#   ├── figures/             # PDFs produced by make_figures.R
-#   ├── tables/              # .tex tables produced by make_figures.R
-#   └── rj/
-#       ├── paper.Rmd        # source
-#       ├── header.tex       # preamble
-#       ├── RJournal.sty     # patched R Journal class
-#       ├── RJwrapper.tex    # outer wrapper
-#       ├── RJreferences.bib # bibliography
-#       └── figures/         # mirrored from ../figures
+#   make         # figures, then PDF
+#   make pdf     # PDF only
 #
-# Usage:
-#   make         # regenerate figures then render PDF
-#   make pdf     # render PDF only
-#   make clean   # remove build artefacts
+# The source is paper/rj_submit/predictset.Rmd. paper/rj is an old draft.
 
 RSCRIPT ?= Rscript
 PANDOC_DIR ?= /Applications/quarto/bin/tools
 
-.PHONY: all figures pdf clean
+.PHONY: all figures pdf
 
 all: figures pdf
 
 figures:
 	RSTUDIO_PANDOC=$(PANDOC_DIR) $(RSCRIPT) paper/make_figures.R
-	cp -f paper/figures/*.pdf paper/rj/figures/ 2>/dev/null || true
-	cp -f paper/tables/*.tex paper/rj/tables/ 2>/dev/null || true
+	cp -f paper/figures/*.pdf paper/rj_submit/figures/
 
 pdf:
-	cd paper/rj && RSTUDIO_PANDOC=$(PANDOC_DIR) $(RSCRIPT) -e \
-	  'rmarkdown::render("paper.Rmd", output_format = rticles::rjournal_article(), quiet = TRUE)'
-
-clean:
-	rm -f paper/rj/RJwrapper.pdf paper/rj/paper.tex paper/rj/paper.R
+	cd paper/rj_submit && RSTUDIO_PANDOC=$(PANDOC_DIR) $(RSCRIPT) -e \
+	  'rmarkdown::render("predictset.Rmd", quiet = TRUE)'

@@ -25,6 +25,10 @@ A data frame with columns \code{pred}, \code{lower}, and \code{upper}.
 Generate prediction intervals for new data using a fitted conformal
 prediction object.
 }
+\details{
+A weighted object predicted without \code{weights_new} gets one quantile for every
+row, with a warning. That is not the exact method.
+}
 \examples{
 set.seed(42)
 x <- matrix(rnorm(200 * 3), ncol = 3)

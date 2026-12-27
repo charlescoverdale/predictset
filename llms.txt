@@ -1,6 +1,6 @@
 # predictset
 
-> Implements conformal prediction methods for constructing prediction intervals (regression) and prediction sets (classification) with finite-sample coverage guarantees. Install with `install.packages("predictset")`.
+> Implements conformal prediction methods for constructing prediction intervals (regression) and prediction sets (classification). Methods include split conformal, 'CV+' and 'Jackknife+' (Barber et al. 2021) <doi:10.1214/20-AOS1965>, 'Conformalized Quantile Regression' (Romano et al. 2019) <doi:10.48550/arXiv.1905.03222>, 'Adaptive Prediction Sets' (Romano, Sesia, Candes 2020) <doi:10.48550/arXiv.2006.02544>, 'Regularized Adaptive Prediction Sets' (Angelopoulos et al. 2021) <doi:10.48550/arXiv.2009.14193>, Mondrian conformal prediction for group-conditional coverage (Vovk, Gammerman, and Shafer 2005) <doi:10.1007/b106715>, weighted conformal prediction for covariate shift (Tibshirani et al. 2019) <doi:10.48550/arXiv.1904.06019>, and adaptive conformal inference for sequential prediction (Gibbs and Candes 2021) <doi:10.48550/arXiv.2106.00170>. Most methods guarantee coverage in finite samples without distributional assumptions. Adaptive conformal inference has a long-run guarantee, and the weighted method needs the likelihood ratio between test and training covariates. Works with any model that can produce predictions from new data, including 'lm', 'glm', 'ranger', 'xgboost', and custom user-defined models. Install with `install.packages("predictset")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/predictset/main/llms-full.txt
 
@@ -29,9 +29,12 @@ Version: 0.4.0.9000. License: MIT.
 - [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.html): Create a Model Specification for Conformal Prediction
 - [`set_size()`](https://charlescoverdale.github.io/predictset/reference/set_size.html): Prediction Set Sizes
 
+## Guides
+
+- [Getting started with predictset](https://charlescoverdale.github.io/predictset/articles/predictset.html)
+
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/predictset/reference/)
 - [GitHub](https://github.com/charlescoverdale/predictset)
 - [CRAN](https://CRAN.R-project.org/package=predictset)
-

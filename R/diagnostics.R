@@ -34,6 +34,7 @@ coverage.predictset_reg <- function(object, y_true) {
   if (length(y_true) != length(object$pred)) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$pred)}).")
   }
+  check_numeric_truth(y_true)
   warn_missing_truth(y_true)
   mean(y_true >= object$lower & y_true <= object$upper)
 }
@@ -47,6 +48,14 @@ coverage.predictset_class <- function(object, y_true) {
   }
   warn_missing_truth(y_true)
   mean(label_covered(y_true, object$sets))
+}
+
+# Text is compared with numbers as text, which gives a wrong answer in silence.
+check_numeric_truth <- function(y_true) {
+  if (!is.numeric(y_true)) {
+    cli_abort("{.arg y_true} must be numeric for prediction intervals, not {.cls {class(y_true)[1]}}.")
+  }
+  invisible(NULL)
 }
 
 # Is each label in its set? Unknown for a missing label, which is not a miss.
@@ -76,7 +85,8 @@ warn_missing_truth <- function(y_true) {
 #'
 #' @param object A `predictset_reg` object.
 #'
-#' @return A numeric vector of interval widths.
+#' @return A numeric vector of interval widths. An empty interval, with its lower
+#'   bound above its upper one, has width 0. [conformal_cqr()] can return them.
 #'
 #' @examples
 #' set.seed(42)
@@ -94,7 +104,7 @@ interval_width <- function(object) {
   if (!inherits(object, "predictset_reg")) {
     cli_abort("{.fn interval_width} requires a {.cls predictset_reg} object.")
   }
-  object$upper - object$lower
+  pmax(object$upper - object$lower, 0)
 }
 
 #' Prediction Set Sizes
@@ -183,6 +193,7 @@ coverage_by_group <- function(object, y_true, groups) {
   if (length(groups) != n_pred) {
     cli_abort("{.arg groups} must have the same length as the number of predictions ({n_pred}).")
   }
+  if (inherits(object, "predictset_reg")) check_numeric_truth(y_true)
 
   warn_missing_truth(y_true)
   n_dropped <- sum(is.na(groups))
@@ -254,6 +265,8 @@ coverage_by_bin <- function(object, y_true, bins = 10) {
   if (length(y_true) != length(object$pred)) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$pred)}).")
   }
+  check_numeric_truth(y_true)
+  bins <- validate_whole(bins, "bins", 1, Inf)
 
   warn_missing_truth(y_true)
   n <- length(object$pred)
@@ -280,7 +293,7 @@ coverage_by_bin <- function(object, y_true, bins = 10) {
   breaks[length(breaks)] <- breaks[length(breaks)] + 1
   bin_ids <- as.integer(cut(object$pred, breaks = breaks, include.lowest = TRUE))
 
-  widths <- object$upper - object$lower
+  widths <- interval_width(object)
   covered <- y_true >= object$lower & y_true <= object$upper
 
   result <- data.frame(

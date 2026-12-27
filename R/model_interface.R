@@ -173,6 +173,68 @@ formula_model <- function(f, type, classes = NULL) {
   }
 }
 
+# Settings that model objects keep under the same name as the argument that set
+# them. A refit uses the kept value, whatever has happened to the variable the
+# value came from.
+KEPT_SETTINGS <- c("num.trees", "mtry", "min.node.size", "max.depth",
+                   "splitrule", "replace", "tau", "control", "family", "ntree",
+                   "decay")
+
+# Arguments that do not define the model, that the refit supplies itself, or
+# that stop it when they are not columns of the data, being the wrong length.
+NOT_SETTINGS <- c("formula", "model", "fixed", "data", "seed", "num.threads",
+                  "verbose", "trace", "importance", "na.action",
+                  "write.forest", "weights", "case.weights", "offset")
+
+# The refit evaluates the model's call again, when a variable in it may have
+# changed since the model was fitted: fits made in a loop would all be refitted
+# with the last value. Put the values kept on the object into the call, and say
+# which variables have to be read again.
+pin_settings <- function(cl, model, env) {
+  args <- setdiff(names(cl), c("", NOT_SETTINGS))
+  variable <- vapply(args, function(a) {
+    any(vapply(all.vars(cl[[a]]), can_change, logical(1), env = env))
+  }, logical(1))
+  unknown <- character()
+  for (a in args[variable]) {
+    kept <- if (!isS4(model)) {
+      if (a %in% KEPT_SETTINGS) model[[a]] else model[["control"]][[a]]
+    }
+    if (is.null(kept)) {
+      unknown <- c(unknown, paste0(a, " = ", deparse1(cl[[a]])))
+    } else {
+      cl[[a]] <- kept
+    }
+  }
+  if (length(unknown) > 0) {
+    cli_warn(c(
+      "The refit reads {.code {unknown}} from the model's call again.",
+      "i" = "If that variable has changed since the model was fitted, the refit is a different model. Write the value in the call, or use {.fn make_model}."
+    ))
+  }
+  cl
+}
+
+# Not a function or a constant that a package supplies, such as `binomial`
+can_change <- function(name, env) {
+  if (name %in% c("T", "F", "pi", "letters", "LETTERS")) {
+    return(FALSE)
+  }
+  value <- get0(name, envir = env)
+  !(is.function(value) &&
+      (is.primitive(value) || isNamespace(environment(value))))
+}
+
+# Evaluate the pinned call on new data. The data go in by name, so that printing
+# the refitted model does not print every row.
+refit_call <- function(cl, f, x, y) {
+  env <- new.env(parent = refit_env(f))
+  env$training_data <- model_frame(x, y)
+  cl[[formula_argument(cl)]] <- normalise_formula(f, x)
+  cl$data <- quote(training_data)
+  eval(cl, envir = env)
+}
+
 # Refit a user-supplied fitted model on new training data, preserving the
 # original formula and every argument of the original call. Anything the
 # refit cannot reproduce would silently change the model, so it errors instead.
@@ -203,14 +265,19 @@ refit_model <- function(model, type) {
     ))
   }
 
+  cl <- stats::getCall(model)
+  if (is.null(cl)) {
+    cli_abort(c(
+      "The {.cls {class(model)[1]}} object does not keep the call that made it, so it cannot be refitted.",
+      "i" = "Wrap the model with {.fn make_model}."
+    ))
+  }
+  cl <- pin_settings(cl, model, refit_env(f))
+
   make_model(
     train_fun = function(x, y) {
       check_formula_vars(f, x, what = "fitted model")
-      refit <- try(
-        stats::update(model, formula. = normalise_formula(f, x),
-                      data = model_frame(x, y)),
-        silent = TRUE
-      )
+      refit <- try(refit_call(cl, f, x, y), silent = TRUE)
       if (inherits(refit, "try-error")) {
         cli_abort(c(
           "Could not refit the supplied {.cls {class(model)[1]}} model on the conformal training split.",
@@ -230,8 +297,19 @@ refit_model <- function(model, type) {
   )
 }
 
-# ranger objects are not updatable, but they carry their originating call, so
-# re-evaluating it with new data preserves num.trees, mtry, and the rest.
+# The formula is usually `formula`, or first. nlme calls it `model` or `fixed`.
+formula_argument <- function(cl) {
+  named <- intersect(c("formula", "model", "fixed"), names(cl))
+  if (length(named) > 0) named[1] else 2L
+}
+
+# Where the model was fitted, as far as its formula knows
+refit_env <- function(f) {
+  env <- environment(f)
+  if (is.null(env)) globalenv() else env
+}
+
+# ranger keeps its call too, and its predictions need unpacking.
 refit_ranger <- function(model, type) {
   cl <- model$call
   f <- stats::formula(model)
@@ -244,16 +322,16 @@ refit_ranger <- function(model, type) {
     ))
   }
 
+  cl <- pin_settings(cl, model, refit_env(f))
+  cl[[1]] <- quote(ranger::ranger)
+
   make_model(
     train_fun = function(x, y) {
       if (!requireNamespace("ranger", quietly = TRUE)) {
         cli_abort("Package {.pkg ranger} is required.")
       }
       check_formula_vars(f, x, what = "fitted model")
-      cl[[1]] <- quote(ranger::ranger)
-      cl$formula <- normalise_formula(f, x)
-      cl$data <- model_frame(x, y)
-      eval(cl, envir = environment(f))
+      refit_call(cl, f, x, y)
     },
     predict_fun = function(object, x_new) {
       stats::predict(object, data = as.data.frame(x_new))$predictions

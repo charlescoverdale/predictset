@@ -1,7 +1,7 @@
 #' Least Ambiguous Classifier Prediction Sets
 #'
 #' Constructs prediction sets using the Least Ambiguous Classifier (LAC)
-#' method. Includes all classes whose predicted probability exceeds
+#' method. Includes all classes whose predicted probability is at least
 #' `1 - q`, where `q` is the conformal quantile of `1 - p(true class)` scores.
 #'
 #' @param x A numeric matrix or data frame of predictor variables.
@@ -15,8 +15,9 @@
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction sets.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param allow_empty Logical. If `FALSE` (the default), an empty prediction
-#'   set is replaced by the single most probable class. LAC can give an empty set, which Sadinle, Lei and Wasserman (2019)
-#'   treat as a flaw to be removed; set `TRUE` to return them.
+#'   set is replaced by the single most probable class. LAC can give an empty
+#'   set, which Sadinle, Lei and Wasserman (2019) treat as a flaw to be
+#'   removed; set `TRUE` to return them.
 #'   Suppressing empty sets is conservative, never anti-conservative.
 #' @param seed Optional random seed. Set for the duration of the call only;
 #'   the global random stream is restored on exit.
@@ -75,6 +76,7 @@ conformal_lac <- function(x, y, model, x_new, alpha = 0.10,
   y <- validate_y_class(y)
   x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
+  allow_empty <- validate_flag(allow_empty, "allow_empty")
 
   if (nrow(x) != length(y)) {
     cli_abort("{.arg x} and {.arg y} must have the same number of observations.")
@@ -92,13 +94,13 @@ conformal_lac <- function(x, y, model, x_new, alpha = 0.10,
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y))
+  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y), nrow(x_cal))
   validate_probs(probs_cal, levels(y), "calibration probability matrix")
 
   scores <- lac_scores(probs_cal, y_cal)
   q <- conformal_quantile(scores, alpha)
 
-  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y))
+  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y), nrow(x_new))
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
   result <- build_lac_sets(probs_new, q, allow_empty = allow_empty)

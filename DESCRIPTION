@@ -5,8 +5,8 @@ Authors@R: person("Charles", "Coverdale", email = "charlesfcoverdale@gmail.com",
     role = c("aut", "cre", "cph"),
     comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Implements conformal prediction methods for constructing
-    prediction intervals (regression) and prediction sets (classification)
-    with finite-sample coverage guarantees. Methods include split conformal,
+    prediction intervals (regression) and prediction sets (classification).
+    Methods include split conformal,
     'CV+' and 'Jackknife+' (Barber et al. 2021) <doi:10.1214/20-AOS1965>,
     'Conformalized Quantile Regression' (Romano et al. 2019)
     <doi:10.48550/arXiv.1905.03222>, 'Adaptive Prediction Sets'
@@ -18,13 +18,14 @@ Description: Implements conformal prediction methods for constructing
     (Tibshirani et al. 2019) <doi:10.48550/arXiv.1904.06019>, and adaptive
     conformal inference for sequential prediction (Gibbs and Candes 2021)
     <doi:10.48550/arXiv.2106.00170>.
-    All methods are distribution-free and provide calibrated uncertainty
-    quantification without parametric assumptions. Works with any model that can
-    produce predictions from new data, including 'lm', 'glm', 'ranger',
-    'xgboost', and custom user-defined models.
+    Most methods guarantee coverage in finite samples without distributional
+    assumptions. Adaptive conformal inference has a long-run guarantee, and the
+    weighted method needs the likelihood ratio between test and training
+    covariates. Works with any model that can produce predictions from new data,
+    including 'lm', 'glm', 'ranger', 'xgboost', and custom user-defined models.
 License: MIT + file LICENSE
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 URL: https://charlescoverdale.github.io/predictset/, https://github.com/charlescoverdale/predictset
 BugReports: https://github.com/charlescoverdale/predictset/issues
 Roxygen: list(markdown = TRUE)
@@ -33,17 +34,14 @@ Imports:
     cli (>= 3.6.0),
     grDevices,
     graphics,
-    stats
+    rlang (>= 1.1.0),
+    stats,
+    utils
 Suggests:
     testthat (>= 3.0.0),
     ranger,
-    ggplot2,
     knitr,
-    rmarkdown,
-    parsnip (>= 1.0.0),
-    probably,
-    rsample,
-    workflows
+    rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

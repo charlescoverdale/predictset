@@ -5,8 +5,10 @@
 #'
 #' @param x A `predictset_reg` object.
 #' @param max_points Maximum number of points to display. Default `200`.
-#'   If there are more predictions, a random subset is shown.
-#' @param ... Additional arguments passed to [plot()].
+#'   If there are more predictions, that many are shown, evenly spaced by
+#'   predicted value.
+#' @param ... Additional arguments passed to [plot()], such as `main`, `xlab` or
+#'   `ylim`.
 #'
 #' @return The input object, invisibly.
 #'
@@ -21,17 +23,10 @@
 #'
 #' @export
 plot.predictset_reg <- function(x, max_points = 200, ...) {
-  n <- length(x$pred)
-  if (n > max_points) {
-    idx <- sort(sample.int(n, max_points))
-  } else {
-    idx <- seq_len(n)
-  }
-
-  ord <- order(x$pred[idx])
-  pred <- x$pred[idx][ord]
-  lower <- x$lower[idx][ord]
-  upper <- x$upper[idx][ord]
+  ord <- order(x$pred)[shown_points(length(x$pred), max_points)]
+  pred <- x$pred[ord]
+  lower <- x$lower[ord]
+  upper <- x$upper[ord]
 
   # Unbounded intervals are a legitimate result at small n or small alpha.
   # Draw them to the edge of the finite range rather than failing on ylim.
@@ -58,18 +53,29 @@ plot.predictset_reg <- function(x, max_points = 200, ...) {
     weighted = "Weighted Conformal"
   )
 
-  plot(seq_along(pred), pred,
-       ylim = ylim,
-       xlab = "Observation (ordered by prediction)",
-       ylab = "Predicted value",
-       main = paste0(method_names[x$method],
-                     " (", (1 - x$alpha) * 100, "% intervals)"),
-       pch = 16, cex = 0.5, ...)
-  segments(seq_along(pred), lower, seq_along(pred), upper,
+  settings <- utils::modifyList(list(
+    ylim = ylim,
+    xlab = "Observation (ordered by prediction)",
+    ylab = "Predicted value",
+    main = paste0(method_names[x$method],
+                  " (", (1 - x$alpha) * 100, "% intervals)"),
+    pch = 16, cex = 0.5
+  ), list(...))
+  do.call(graphics::plot, c(list(seq_along(pred), pred), settings))
+  drawn <- lower <= upper  # an empty interval has nothing to draw
+  segments(seq_along(pred)[drawn], lower[drawn], seq_along(pred)[drawn], upper[drawn],
            col = grDevices::adjustcolor("steelblue", alpha.f = 0.4))
-  points(seq_along(pred), pred, pch = 16, cex = 0.5)
+  do.call(graphics::points, c(list(seq_along(pred), pred),
+                              settings[intersect(names(settings), c("pch", "cex", "col", "bg"))]))
 
   invisible(x)
+}
+
+# Which of n points to draw: all of them, or max_points spread evenly. A random
+# choice would move the user's random numbers.
+shown_points <- function(n, max_points) {
+  max_points <- validate_whole(max_points, "max_points", 2, Inf)
+  if (n <= max_points) seq_len(n) else unique(round(seq(1, n, length.out = max_points)))
 }
 
 #' Plot Method for Classification Conformal Objects
@@ -77,7 +83,8 @@ plot.predictset_reg <- function(x, max_points = 200, ...) {
 #' Creates a barplot showing the distribution of prediction set sizes.
 #'
 #' @param x A `predictset_class` object.
-#' @param ... Additional arguments passed to [barplot()].
+#' @param ... Additional arguments passed to [barplot()], such as `main` or
+#'   `xlab`.
 #'
 #' @return The input object, invisibly.
 #'
@@ -116,12 +123,14 @@ plot.predictset_class <- function(x, ...) {
     mondrian = "Mondrian"
   )
 
-  graphics::barplot(tab,
-          xlab = "Prediction set size",
-          ylab = "Count",
-          main = paste0(method_names[x$method],
-                        " (", (1 - x$alpha) * 100, "% sets)"),
-          col = "steelblue", ...)
+  settings <- utils::modifyList(list(
+    xlab = "Prediction set size",
+    ylab = "Count",
+    main = paste0(method_names[x$method],
+                  " (", (1 - x$alpha) * 100, "% sets)"),
+    col = "steelblue"
+  ), list(...))
+  do.call(graphics::barplot, c(list(tab), settings))
 
   invisible(x)
 }
@@ -129,11 +138,16 @@ plot.predictset_class <- function(x, ...) {
 #' Plot Method for ACI Objects
 #'
 #' Creates a two-panel base R plot. The top panel shows prediction intervals
-#' over time; the bottom panel shows the adaptive alpha trace.
+#' over time; the bottom panel shows the adaptive alpha trace. Steps whose
+#' interval is the whole line or empty have nothing to draw, and are counted in
+#' a message. The two panels fill the page, so the chart cannot share one with
+#' others through `par(mfrow = )`.
 #'
 #' @param x A `predictset_aci` object.
-#' @param max_points Maximum number of points to display. Default `500`.
-#' @param ... Additional arguments (currently unused).
+#' @param max_points Maximum number of points to display, evenly spaced. Default
+#'   `500`.
+#' @param ... Additional arguments for the top panel, passed to [plot()], such as
+#'   `main` or `ylim`.
 #'
 #' @return The input object, invisibly.
 #'
@@ -150,12 +164,7 @@ plot.predictset_class <- function(x, ...) {
 #'
 #' @export
 plot.predictset_aci <- function(x, max_points = 500, ...) {
-  n <- x$n
-  if (n > max_points) {
-    idx <- sort(sample.int(n, max_points))
-  } else {
-    idx <- seq_len(n)
-  }
+  idx <- shown_points(x$n, max_points)
 
   old_par <- graphics::par(mfrow = c(2, 1), mar = c(4, 4, 2, 1))
   on.exit(graphics::par(old_par))
@@ -172,13 +181,23 @@ plot.predictset_aci <- function(x, max_points = 500, ...) {
   if (none_finite) {
     cli_inform("No interval has finite bounds yet, so the top panel is empty.")
     bounds <- c(0, 1)
+  } else {
+    whole <- sum(x$lower == -Inf & x$upper == Inf)
+    empty <- sum(x$lower == Inf & x$upper == -Inf)
+    undrawn <- c(
+      if (whole > 0) paste(whole, "where the interval is the whole line"),
+      if (empty > 0) paste(empty, "where it is empty")
+    )
+    if (length(undrawn) > 0) cli_inform("Steps not drawn: {undrawn}.")
   }
 
-  plot(idx, rep(NA, length(idx)),
-       ylim = range(bounds, na.rm = TRUE),
-       yaxt = if (none_finite) "n" else "s",
-       xlab = "Time", ylab = "Value",
-       main = paste0("ACI (", (1 - x$alpha) * 100, "% intervals)"))
+  settings <- utils::modifyList(list(
+    ylim = range(bounds, na.rm = TRUE),
+    yaxt = if (none_finite) "n" else "s",
+    xlab = "Time", ylab = "Value",
+    main = paste0("ACI (", (1 - x$alpha) * 100, "% intervals)")
+  ), list(...))
+  do.call(graphics::plot, c(list(idx, rep(NA_real_, length(idx))), settings))
   segments(idx, finite_lower, idx, finite_upper,
            col = grDevices::adjustcolor("steelblue", alpha.f = 0.3))
 

@@ -6,7 +6,7 @@
 #'
 #' @param scores A numeric vector of calibration nonconformity scores.
 #' @param new_scores A numeric vector of nonconformity scores for new
-#'   observations.
+#'   observations. A missing score has a missing p-value.
 #'
 #' @return A numeric vector of p-values, one per element of `new_scores`.
 #'   Each p-value is in (0, 1].
@@ -29,6 +29,9 @@ conformal_pvalue <- function(scores, new_scores) {
   if (!is.numeric(new_scores) || length(new_scores) == 0) {
     cli_abort("{.arg new_scores} must be a non-empty numeric vector.")
   }
+  if (anyNA(scores)) {
+    cli_abort("{.arg scores} must not contain missing values.")
+  }
 
   n <- length(scores)
   vapply(new_scores, function(s) {
@@ -45,6 +48,10 @@ conformal_pvalue <- function(scores, new_scores) {
 #' long-run coverage even under distribution shift.
 #'
 #' @details
+#' Each interval uses the residuals of every earlier step. Until there are
+#' enough of them the interval is the whole line, for the first 9 steps at
+#' `alpha = 0.10`. Those steps count as covered in `coverage`.
+#'
 #' ACI provides asymptotic coverage guarantees under distribution drift, not
 #' the finite-sample guarantees of split conformal prediction. The long-run
 #' average coverage converges to \eqn{1 - \alpha} as the sequence length
@@ -61,7 +68,9 @@ conformal_pvalue <- function(scores, new_scores) {
 #' because the update telescopes, for any sequence of length \eqn{T} the
 #' miscoverage rate is within \eqn{(\max(\alpha, 1 - \alpha) + \gamma) /
 #' (\gamma T)} of \eqn{\alpha} (Gibbs and Candes, 2021). Clipping
-#' \eqn{\alpha_t} to a fixed range discards misses and breaks this bound.
+#' \eqn{\alpha_t} to a fixed range discards misses and breaks this bound. At the
+#' default \eqn{\gamma} of 0.005 the bound says nothing useful for sequences
+#' shorter than about 200 steps.
 #'
 #' Results are sensitive to \eqn{\gamma}: too small and the method cannot track
 #' a shift, too large and \eqn{\alpha_t} becomes volatile. Gibbs and Candes
@@ -92,6 +101,10 @@ conformal_pvalue <- function(scores, new_scores) {
 #' Gibbs, I. and Candes, E. (2021).
 #' Adaptive conformal inference under distribution shift.
 #' *Advances in Neural Information Processing Systems*, 34.
+#'
+#' Gibbs, I. and Candes, E.J. (2024).
+#' Conformal inference for online prediction with arbitrary distribution
+#' shifts. *Journal of Machine Learning Research*, 25(162), 1-36.
 #'
 #' @examples
 #' set.seed(42)

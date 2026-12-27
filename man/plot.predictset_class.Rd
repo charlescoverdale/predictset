@@ -9,7 +9,8 @@
 \arguments{
 \item{x}{A \code{predictset_class} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=barplot]{barplot()}}.}
+\item{...}{Additional arguments passed to \code{\link[=barplot]{barplot()}}, such as \code{main} or
+\code{xlab}.}
 }
 \value{
 The input object, invisibly.

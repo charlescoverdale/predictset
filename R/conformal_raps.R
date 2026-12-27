@@ -18,8 +18,9 @@
 #'   the global random stream is restored on exit.
 #' @param k_reg Regularization parameter controlling the number of classes
 #'   exempt from the penalty. Default `1` (only the top class is unpenalized).
-#' @param lambda Regularization strength. Default `0.01`. Larger values
-#'   produce smaller prediction sets at the potential cost of coverage.
+#' @param lambda Regularization strength, zero or more. Default `0.01`. Larger
+#'   values penalize large sets more, which usually makes sets smaller but less
+#'   adaptive to hard cases. Coverage holds for any value.
 #' @param randomize Logical. If `TRUE` (the default), uses the randomized
 #'   score and set construction. If `FALSE`, uses the deterministic
 #'   simplification, which is markedly conservative. See [conformal_aps()].
@@ -71,6 +72,9 @@ conformal_raps <- function(x, y, model, x_new, alpha = 0.10,
   y <- validate_y_class(y)
   x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
+  k_reg <- validate_whole(k_reg, "k_reg", 0, Inf)
+  randomize <- validate_flag(randomize, "randomize")
+  allow_empty <- validate_flag(allow_empty, "allow_empty")
   if (!is.numeric(lambda) || length(lambda) != 1 || is.na(lambda) || lambda < 0) {
     cli_abort("{.arg lambda} must be a single number, zero or more.")
   }
@@ -91,14 +95,14 @@ conformal_raps <- function(x, y, model, x_new, alpha = 0.10,
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y))
+  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y), nrow(x_cal))
   validate_probs(probs_cal, levels(y), "calibration probability matrix")
 
   scores <- raps_scores(probs_cal, y_cal, k_reg = k_reg, lambda = lambda,
                          randomize = randomize)
   q <- conformal_quantile(scores, alpha)
 
-  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y))
+  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y), nrow(x_new))
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
   result <- build_raps_sets(probs_new, q, k_reg = k_reg, lambda = lambda,

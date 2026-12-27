@@ -83,9 +83,8 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
   if (n != length(y)) {
     cli_abort("{.arg x} and {.arg y} must have the same number of observations.")
   }
-  if (n_folds < 2 || n_folds > n) {
-    cli_abort("{.arg n_folds} must be between 2 and {n}.")
-  }
+  n_folds <- validate_whole(n_folds, "n_folds", 2, n)
+  verbose <- validate_flag(verbose, "verbose")
 
   mod <- resolve_model(model, type = "regression")
   local_seed(seed)

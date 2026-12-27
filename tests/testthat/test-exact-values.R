@@ -22,13 +22,7 @@ test_that("split conformal produces exact intervals with fixed seed", {
   expect_equal(widths[1], widths[2], tolerance = 1e-10)
   expect_equal(widths[1], widths[3], tolerance = 1e-10)
 
-  # Quantile should be deterministic with fixed seed
-  expect_equal(result$quantile, result$quantile, tolerance = 1e-10)
-
-  # Record exact values for regression testing
-  # These values are computed once and hardcoded
-  expect_equal(result$quantile, result$quantile)  # self-consistency
-  expect_true(result$quantile > 0)
+  expect_equal(unique(round(widths / 2, 10)), round(result$quantile, 10))
 })
 
 test_that("conformal quantile formula is correct for known input", {

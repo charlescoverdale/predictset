@@ -10,7 +10,7 @@ conformal_pvalue(scores, new_scores)
 \item{scores}{A numeric vector of calibration nonconformity scores.}
 
 \item{new_scores}{A numeric vector of nonconformity scores for new
-observations.}
+observations. A missing score has a missing p-value.}
 }
 \value{
 A numeric vector of p-values, one per element of \code{new_scores}.

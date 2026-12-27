@@ -37,9 +37,10 @@ position otherwise.}
 
 \item{quantiles}{The nominal lower and upper quantiles targeted by
 \code{model_lower} and \code{model_upper}. Default \code{c(0.05, 0.95)}. These are
-recorded on the returned object and checked for consistency with \code{alpha}:
-CQR is most efficient when \code{quantiles} spans \code{1 - alpha}. The models
-themselves are supplied by the user, so this argument does not fit them.}
+recorded on the returned object. The models themselves are supplied by the
+user, so this argument does not fit them. The two need not span
+\code{1 - alpha}: coverage holds for any pair, and Romano et al. (2019) note
+that tuning them can shorten the intervals.}
 
 \item{seed}{Optional random seed.}
 }
@@ -59,6 +60,10 @@ Interval quality depends on the underlying quantile models. Poorly
 calibrated quantile models produce valid but potentially wide intervals.
 For best results, use proper quantile regression models (e.g.
 \code{quantreg::rq()}) rather than shifted mean predictions.
+
+When the quantile models are too wide, the conformal step brings the bounds
+closer together, and where the models are nearly equal the lower bound can
+pass the upper. Such an interval is empty, and has width 0.
 }
 \examples{
 set.seed(42)

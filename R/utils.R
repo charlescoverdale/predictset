@@ -190,7 +190,12 @@ validate_probs <- function(probs, classes, arg = "probability matrix") {
 }
 
 # Attach class-label column names when predict_fun returned an unnamed matrix.
-label_probs <- function(probs, classes) {
+label_probs <- function(probs, classes, n_rows = NULL) {
+  # nnet::multinom() and others return a plain vector for a single row
+  if (is.null(dim(probs)) && identical(as.numeric(n_rows), 1) &&
+      length(probs) == length(classes)) {
+    probs <- matrix(probs, nrow = 1, dimnames = list(NULL, names(probs)))
+  }
   if (is.null(dim(probs))) {
     probs <- as.matrix(probs)
   }
@@ -212,6 +217,23 @@ validate_alpha <- function(alpha) {
     cli_abort("{.arg alpha} must be a single number between 0 and 1 (exclusive).")
   }
   alpha
+}
+
+validate_flag <- function(value, arg) {
+  if (!is.logical(value) || length(value) != 1 || is.na(value)) {
+    cli_abort("{.arg {arg}} must be {.code TRUE} or {.code FALSE}.")
+  }
+  value
+}
+
+# A whole number from `min` to `max`
+validate_whole <- function(value, arg, min, max) {
+  if (!is.numeric(value) || length(value) != 1 || is.na(value) ||
+      value != round(value) || value < min || value > max) {
+    range <- if (is.finite(max)) "from {min} to {max}" else "of at least {min}"
+    cli_abort(paste("{.arg {arg}} must be a whole number", range))
+  }
+  value
 }
 
 split_data <- function(n, cal_fraction) {
@@ -463,7 +485,8 @@ warn_saturated <- function(sets, classes, method, randomize) {
   invisible(NULL)
 }
 
-# Weighted conformal quantile per Tibshirani et al. (2019), Eq. 5:
+# Weighted conformal quantile: Tibshirani et al. (2019), Corollary 1, and
+# equation 10 of the arXiv version:
 #   q(x) = inf{q : sum_{i: s_i <= q} w_i / (sum_j w_j + w(x)) >= 1 - alpha}
 # The test-point weight w(x) is known at test time and yields a different
 # quantile for each test point; that per-point adaptation is the mechanism by

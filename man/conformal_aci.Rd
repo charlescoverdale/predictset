@@ -38,6 +38,10 @@ whether previous predictions covered the true values, maintaining
 long-run coverage even under distribution shift.
 }
 \details{
+Each interval uses the residuals of every earlier step. Until there are
+enough of them the interval is the whole line, for the first 9 steps at
+\code{alpha = 0.10}. Those steps count as covered in \code{coverage}.
+
 ACI provides asymptotic coverage guarantees under distribution drift, not
 the finite-sample guarantees of split conformal prediction. The long-run
 average coverage converges to \eqn{1 - \alpha} as the sequence length
@@ -54,7 +58,9 @@ as \code{lower = Inf}, \code{upper = -Inf}). The coverage guarantee depends on t
 because the update telescopes, for any sequence of length \eqn{T} the
 miscoverage rate is within \eqn{(\max(\alpha, 1 - \alpha) + \gamma) /
 (\gamma T)} of \eqn{\alpha} (Gibbs and Candes, 2021). Clipping
-\eqn{\alpha_t} to a fixed range discards misses and breaks this bound.
+\eqn{\alpha_t} to a fixed range discards misses and breaks this bound. At the
+default \eqn{\gamma} of 0.005 the bound says nothing useful for sequences
+shorter than about 200 steps.
 
 Results are sensitive to \eqn{\gamma}: too small and the method cannot track
 a shift, too large and \eqn{\alpha_t} becomes volatile. Gibbs and Candes
@@ -75,6 +81,10 @@ print(result$coverage)
 Gibbs, I. and Candes, E. (2021).
 Adaptive conformal inference under distribution shift.
 \emph{Advances in Neural Information Processing Systems}, 34.
+
+Gibbs, I. and Candes, E.J. (2024).
+Conformal inference for online prediction with arbitrary distribution
+shifts. \emph{Journal of Machine Learning Research}, 25(162), 1-36.
 }
 \seealso{
 Other regression methods:

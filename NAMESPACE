@@ -51,6 +51,7 @@ importFrom(graphics,
   points,
   segments
 )
+importFrom(rlang,abort)
 importFrom(stats,
   glm,
   lm,
@@ -59,4 +60,8 @@ importFrom(stats,
   quantile,
   sd,
   setNames
+)
+importFrom(utils,
+  head,
+  modifyList
 )

@@ -38,8 +38,9 @@ position otherwise.}
 \item{k_reg}{Regularization parameter controlling the number of classes
 exempt from the penalty. Default \code{1} (only the top class is unpenalized).}
 
-\item{lambda}{Regularization strength. Default \code{0.01}. Larger values
-produce smaller prediction sets at the potential cost of coverage.}
+\item{lambda}{Regularization strength, zero or more. Default \code{0.01}. Larger
+values penalize large sets more, which usually makes sets smaller but less
+adaptive to hard cases. Coverage holds for any value.}
 
 \item{randomize}{Logical. If \code{TRUE} (the default), uses the randomized
 score and set construction. If \code{FALSE}, uses the deterministic

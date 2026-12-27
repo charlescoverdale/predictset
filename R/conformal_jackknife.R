@@ -1,8 +1,8 @@
 #' Jackknife+ Conformal Prediction Intervals
 #'
 #' Constructs prediction intervals using the Jackknife+ method of
-#' Barber et al. (2021). Uses leave-one-out models to form prediction
-#' intervals with finite-sample coverage guarantees.
+#' Barber et al. (2021), which uses leave-one-out models and has a
+#' finite-sample coverage guarantee.
 #'
 #' The Jackknife+ method fits n leave-one-out models and uses each model's
 #' prediction at the test point, shifted by the corresponding LOO residual,
@@ -14,7 +14,8 @@
 #' The Jackknife+ theoretical coverage guarantee is \eqn{1 - 2\alpha}, not
 #' \eqn{1 - \alpha} (Barber et al. 2021, Theorem 1). This is weaker than
 #' split conformal's \eqn{1 - \alpha} guarantee. In practice, Jackknife+
-#' coverage is typically much closer to \eqn{1 - \alpha}.
+#' coverage is typically much closer to \eqn{1 - \alpha}. The guarantee needs a
+#' model whose fit does not depend on the order of the rows.
 #'
 #' The interval bounds are the \eqn{\lfloor \alpha (n+1) \rfloor}-th and
 #' \eqn{\lceil (1-\alpha)(n+1) \rceil}-th smallest values. When an index falls
@@ -29,11 +30,13 @@
 #' @param x_new A numeric matrix or data frame of new predictor variables.
 #'   Columns are matched to `x` by name when both have column names, and by
 #'   position otherwise.
-#'   If `NULL`, intervals are computed for the training data.
+#'   If `NULL`, intervals are computed for the training data. These carry no
+#'   guarantee, because nearly all the leave-one-out models have seen each row.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction
 #'   intervals.
 #' @param plus Logical. If `TRUE` (default), uses the Jackknife+ method.
-#'   If `FALSE`, uses the basic jackknife.
+#'   If `FALSE`, uses the basic jackknife, which has no coverage guarantee
+#'   (Barber et al. 2021, Theorem 2).
 #' @param verbose Logical. If `TRUE`, shows a progress bar during LOO fitting.
 #'   Default `FALSE`.
 #' @param seed Optional random seed for reproducible data splitting.
@@ -69,6 +72,8 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
   alpha <- validate_alpha(alpha)
+  plus <- validate_flag(plus, "plus")
+  verbose <- validate_flag(verbose, "verbose")
   n <- nrow(x)
 
   if (n != length(y)) {
@@ -146,6 +151,7 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
     model = mod,
     loo_models = loo_models,
     loo_residuals = loo_residuals,
+    train_approximation = is.null(x_new),
     columns = columns
   ), class = "predictset_reg")
 }

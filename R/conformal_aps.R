@@ -86,6 +86,8 @@ conformal_aps <- function(x, y, model, x_new, alpha = 0.10,
   y <- validate_y_class(y)
   x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
+  randomize <- validate_flag(randomize, "randomize")
+  allow_empty <- validate_flag(allow_empty, "allow_empty")
 
   if (nrow(x) != length(y)) {
     cli_abort("{.arg x} and {.arg y} must have the same number of observations.")
@@ -103,13 +105,13 @@ conformal_aps <- function(x, y, model, x_new, alpha = 0.10,
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y))
+  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y), nrow(x_cal))
   validate_probs(probs_cal, levels(y), "calibration probability matrix")
 
   scores <- aps_scores(probs_cal, y_cal, randomize = randomize)
   q <- conformal_quantile(scores, alpha)
 
-  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y))
+  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y), nrow(x_new))
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
   result <- build_aps_sets(probs_new, q, randomize = randomize,

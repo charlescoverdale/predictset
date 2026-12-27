@@ -26,13 +26,15 @@ specification, or a formula (which will fit a linear model).}
 \item{x_new}{A numeric matrix or data frame of new predictor variables.
 Columns are matched to \code{x} by name when both have column names, and by
 position otherwise.
-If \code{NULL}, intervals are computed for the training data.}
+If \code{NULL}, intervals are computed for the training data. These carry no
+guarantee, because nearly all the leave-one-out models have seen each row.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10} gives 90 percent prediction
 intervals.}
 
 \item{plus}{Logical. If \code{TRUE} (default), uses the Jackknife+ method.
-If \code{FALSE}, uses the basic jackknife.}
+If \code{FALSE}, uses the basic jackknife, which has no coverage guarantee
+(Barber et al. 2021, Theorem 2).}
 
 \item{verbose}{Logical. If \code{TRUE}, shows a progress bar during LOO fitting.
 Default \code{FALSE}.}
@@ -48,8 +50,8 @@ residuals).
 }
 \description{
 Constructs prediction intervals using the Jackknife+ method of
-Barber et al. (2021). Uses leave-one-out models to form prediction
-intervals with finite-sample coverage guarantees.
+Barber et al. (2021), which uses leave-one-out models and has a
+finite-sample coverage guarantee.
 }
 \details{
 The Jackknife+ method fits n leave-one-out models and uses each model's
@@ -61,7 +63,8 @@ residuals.
 The Jackknife+ theoretical coverage guarantee is \eqn{1 - 2\alpha}, not
 \eqn{1 - \alpha} (Barber et al. 2021, Theorem 1). This is weaker than
 split conformal's \eqn{1 - \alpha} guarantee. In practice, Jackknife+
-coverage is typically much closer to \eqn{1 - \alpha}.
+coverage is typically much closer to \eqn{1 - \alpha}. The guarantee needs a
+model whose fit does not depend on the order of the rows.
 
 The interval bounds are the \eqn{\lfloor \alpha (n+1) \rfloor}-th and
 \eqn{\lceil (1-\alpha)(n+1) \rceil}-th smallest values. When an index falls

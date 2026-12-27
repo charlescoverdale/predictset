@@ -204,6 +204,7 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
   y <- validate_y_class(y)
   x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
+  allow_empty <- validate_flag(allow_empty, "allow_empty")
 
   groups <- as.factor(groups)
   groups_new <- as.factor(groups_new)
@@ -231,7 +232,7 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
 
   fitted <- mod$train_fun(x_train, y_train)
 
-  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y))
+  probs_cal <- label_probs(mod$predict_fun(fitted, x_cal), levels(y), nrow(x_cal))
   validate_probs(probs_cal, levels(y), "calibration probability matrix")
 
   scores <- lac_scores(probs_cal, y_cal)
@@ -260,7 +261,7 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
   }
 
   # Predictions on new data
-  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y))
+  probs_new <- label_probs(mod$predict_fun(fitted, x_new), levels(y), nrow(x_new))
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
   q_new <- vapply(groups_new, group_quantile_for, numeric(1),
