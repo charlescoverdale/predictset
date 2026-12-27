@@ -5,45 +5,59 @@
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", out.width = "100%",
                       fig.pos = "H", out.extra = "")
+# Every number quoted from an experiment comes from paper/make_figures.R
+saved <- read.csv("data/results.csv")
+num <- function(name, digits = 2) {
+  value <- saved$value[saved$name == name]
+  stopifnot(length(value) == 1)
+  formatC(value, format = "f", digits = digits)
+}
+pct <- function(name, digits = 0) {
+  value <- saved$value[saved$name == name]
+  stopifnot(length(value) == 1)
+  formatC(100 * value, format = "f", digits = digits)
+}
+count <- function(name) formatC(saved$value[saved$name == name], format = "d", big.mark = ",")
 
 
-## ----hetero, fig.cap = "Split-conformal prediction intervals on a one-dimensional heteroscedastic problem at target coverage 0.90. Grey points show 400 training observations drawn from a sine signal with heteroscedastic Gaussian noise. Shaded bands are 200 test-point intervals from \\texttt{conformal\\_split()} with \\texttt{score\\_type = \"absolute\"} (left, empirical coverage 0.890, mean width 5.45) and \\texttt{score\\_type = \"normalized\"} (right, empirical coverage 0.905, mean width 5.34). The normalised scoring produces narrower intervals where noise is low without losing coverage.", fig.alt = "A two-panel scatter plot of 400 training points under a sinusoidal signal with noise that grows with the input. The left panel shows absolute-residual conformal intervals as a constant-width band around the fitted curve. The right panel shows normalised-residual intervals that narrow near the left edge where noise is low and widen toward the right where noise is higher. Both panels report empirical coverage near 0.90 and similar mean interval widths."----
+## ----hetero, fig.cap = "Split conformal intervals at target coverage 0.90, where the noise grows with the predictor. Grey points are the 400 training observations. Lines are the fitted linear model and bands the intervals from \\texttt{conformal\\_split()} with \\texttt{score\\_type = \"absolute\"} (left) and \\texttt{score\\_type = \"normalized\"} (right), both with the same split.", fig.alt = "Two scatter plots of the same 400 training points, which spread out as x grows. On the left the interval is a band of constant width around a straight line. On the right the band is narrow at the left edge and widens steadily towards the right, following the spread of the points."----
 knitr::include_graphics("figures/fig1_heteroscedastic.pdf")
 
 
 ## ----compare-tab--------------------------------------------------------------
+methods <- c("split", "cv", "jackknife")
+get <- function(n, what) vapply(methods, function(m) num(sprintf("compare_%d_%s_%s", n, m, what), 3), "")
 compare_tab <- data.frame(
   Method = c("Split conformal", "CV+", "Jackknife+"),
-  Target = c(0.90, 0.90, 0.90),
-  `Empirical coverage` = c(0.925, 0.907, 0.905),
-  `Mean width` = c(4.340, 4.016, 4.027),
-  check.names = FALSE
+  `Coverage, n = 60` = get(60, "coverage"), `Width, n = 60` = get(60, "width"),
+  `Coverage, n = 500` = get(500, "coverage"), `Width, n = 500` = get(500, "width"),
+  check.names = FALSE, row.names = NULL
 )
 knitr::kable(
   compare_tab,
-  caption = "Empirical coverage and mean interval width across three regression methods on a common sample. Synthetic data with 500 training points, 400 test points, and Gaussian noise with unit standard deviation. Target coverage 0.90. The CV+ variant is fit with ten folds; Jackknife+ is leave-one-out. All three methods reach target coverage; the cross-validated variants achieve meaningfully tighter intervals.",
+  caption = "Mean coverage and mean interval width over 200 simulated data sets, for two sizes of training sample. Target coverage 0.90; 400 test points in each data set. CV+ uses ten folds.",
   label = "compare",
   booktabs = TRUE,
-  align = "lrrr"
+  align = "lrrrr"
 )
 
 
-## ----compare, fig.cap = "Mean prediction-interval width across split, CV+, and Jackknife+ on a common regression task. Bars show mean width; text above each bar reports empirical coverage on a 400-point held-out test set. Target coverage is 0.90. CV+ and Jackknife+ recover roughly 9 per cent width relative to split conformal by using all training data for both fitting and calibration.", fig.alt = "A bar chart with three bars, one each for split conformal, CV+, and Jackknife+. The split conformal bar is the tallest at about 4.34 units of mean interval width; the CV+ and Jackknife+ bars are nearly identical and about 9 per cent shorter, at around 4.02 units. Each bar has its empirical coverage labelled above it: 0.925 for split, 0.907 for CV+, and 0.905 for Jackknife+."----
+## ----compare, fig.cap = "Mean interval width in each of 200 simulated data sets, by method and size of training sample. Boxes show the middle half of the data sets and dots the averages in Table 1. Target coverage 0.90.", fig.alt = "Box plots of interval width for split conformal, CV+, and Jackknife+ in two panels. With 60 training rows the split conformal box is higher and much taller than the other two. With 500 training rows the three boxes are nearly level at about 4."----
 knitr::include_graphics("figures/fig2_compare.pdf")
 
 
-## ----aps, fig.cap = "Mean APS prediction-set size grouped by predictive entropy decile, three-class synthetic task, target coverage 0.90. Training set of 600 observations with three classes separable up to an overlap region around the decision boundary; 300 test points scored by \\texttt{conformal\\_aps()} wrapping a 200-tree \\texttt{ranger} classifier. Difficulty deciles are computed from the entropy of the classifier softmax output. Mean set size rises with entropy, from 1.00 in the lowest decile to 1.83 in the highest, against a mean of 1.36 overall and a maximum possible size of three.", fig.alt = "A bar chart with ten bars, one per entropy decile. Mean prediction-set size starts at 1.00 for the lowest-entropy decile and rises across the deciles to 1.83 for the highest, with a small dip at the ninth decile. The upward trend shows APS producing larger sets for harder, higher-entropy test points."----
+## ----aps, fig.cap = "Mean size of APS prediction sets by difficulty, target coverage 0.90. A random forest of 200 trees is trained and calibrated on 600 simulated cases in three classes and applied to 300 more. Difficulty is the entropy of the forest's class probabilities, in tenths.", fig.alt = "Bar chart of mean prediction set size by entropy decile. The first four deciles have sets of one class. From the fifth the size rises, from about 1.2 to 1.9 in the tenth."----
 knitr::include_graphics("figures/fig3_aps_sets.pdf")
 
 
-## ----mond, fig.cap = "Group-conditional empirical coverage on a two-group heteroscedastic regression task, target 0.90. Training set 1200 points, test set 400 points, conditional standard deviation 3 for the high-noise group and 0.75 for the low-noise group. Dashed line marks target coverage. Split conformal (orange) achieves marginal coverage by under-covering the high-noise group. Mondrian (blue) computes calibration quantiles per group and delivers the target within each subgroup.", fig.alt = "A grouped bar chart with two groups on the horizontal axis (low noise and high noise) and two bars per group (split conformal in orange and Mondrian in blue). A horizontal dashed line at 0.90 marks target coverage. For the low-noise group, split conformal over-covers and sits well above the dashed line; Mondrian sits on the dashed line. For the high-noise group, split conformal falls below the dashed line while Mondrian again sits on it, showing that Mondrian delivers the target within each subgroup."----
+## ----mond, fig.cap = "Mean coverage by group over 200 simulated data sets, target 0.90 (dashed line). Each has 1,200 training and 400 test points. The noise has standard deviation 3 in the high-noise group and 0.75 in the low-noise group.", fig.alt = "Bar chart with two groups, high noise and low noise, and two bars in each. Split conformal covers 0.80 of the high-noise group and 1.00 of the low-noise group. Mondrian covers 0.90 of both, on the dashed line."----
 knitr::include_graphics("figures/fig4_mondrian.pdf")
 
 
-## ----weighted, fig.cap = "Empirical coverage on a shifted test set at target 0.90. Training covariates standard normal; test covariates normal with mean 1.5. Outcome is a linear signal with heteroscedastic noise. Under this covariate shift, standard split conformal loses coverage by more than ten percentage points; weighted conformal using the exact likelihood-ratio weights recovers close to target coverage.", fig.alt = "A bar chart with two bars. The first bar, for standard split conformal under covariate shift, falls well below the 0.90 target, around 0.78. The second bar, for weighted conformal using likelihood-ratio weights, sits very close to 0.90. A dashed horizontal line marks the 0.90 target for reference."----
+## ----weighted, fig.cap = "Mean coverage over 200 simulated data sets when the covariate shifts, target 0.90 (dashed line). Training covariates are standard normal and test covariates normal with mean 1.5. The outcome is linear with noise that grows away from zero. The weights are the exact likelihood ratio.", fig.alt = "Bar chart with two bars. Split conformal covers 0.80 of the shifted test data, below the dashed line at 0.90. Weighted conformal covers 0.92, just above it."----
 knitr::include_graphics("figures/fig5_weighted.pdf")
 
 
-## ----compas, fig.cap = "Empirical per-race coverage from marginal APS and Mondrian APS on COMPAS two-year recidivism, target 0.90. Data: ProPublica COMPAS dataset (6167 defendants after standard ProPublica screening). Caucasian and African-American subgroups shown. Dashed line at 0.90 marks target coverage. Marginal APS realises 0.910 (Caucasian) and 0.917 (African-American); Mondrian APS, which computes a separate calibration quantile per group, realises 0.912 and 0.891. Both procedures track the target closely on this dataset, because the calibration distributions of the two groups are similar; Mondrian secures per-group coverage by construction rather than by that similarity.", fig.alt = "A grouped bar chart with two groups on the horizontal axis (Caucasian and African-American) and two bars per group (marginal APS and Mondrian APS). A horizontal dashed line at 0.90 marks target coverage. All four bars sit close to the dashed line: marginal APS at 0.910 and 0.917, Mondrian APS at 0.912 and 0.891. No bar departs from the target by more than about one percentage point."----
+## ----compas, fig.cap = "Mean coverage by race over 200 random halves of the COMPAS data, target 0.90 (dashed line). Prediction sets for a new charge within two years, from a logistic model and the LAC score, with one conformal quantile for everyone and with one for each group.", fig.alt = "Bar chart with two groups, Caucasian and African-American, and two bars in each. With one quantile for everyone, coverage is 0.885 and 0.909. With Mondrian, one per group, it is 0.901 and 0.900."----
 knitr::include_graphics("figures/fig6_compas.pdf")
 

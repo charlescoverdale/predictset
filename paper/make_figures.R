@@ -1,8 +1,11 @@
 # Figure generator for the predictset R Journal paper.
 #
-# Produces six PDF figures and one LaTeX table under paper/figures/ and
-# paper/tables/. Run from the package root with:
-#   RSTUDIO_PANDOC=/Applications/quarto/bin/tools Rscript paper/make_figures.R
+# Draws six PDF figures into paper/figures/ and writes every number the paper and
+# slides quote into paper/rj_submit/data/results.csv. Run from the package root:
+#   Rscript paper/make_figures.R
+#
+# Coverage and width depend on the sample and on the random split, so methods are
+# compared by averages over many data sets, never on one.
 
 suppressPackageStartupMessages({
   devtools::load_all(".", quiet = TRUE)
@@ -19,18 +22,19 @@ showtext_auto()
 showtext_opts(dpi = 300)
 
 fig_dir <- "paper/figures"
-tab_dir <- "paper/tables"
 if (!dir.exists(fig_dir)) dir.create(fig_dir, recursive = TRUE)
-if (!dir.exists(tab_dir)) dir.create(tab_dir, recursive = TRUE)
+reps <- 200
 
-# Okabe-Ito palette.
+results <- data.frame(name = character(), value = numeric())
+keep <- function(name, value) {
+  results <<- rbind(results, data.frame(name = name, value = value))
+  cat(sprintf("%-32s %s\n", name, format(value, digits = 5)))
+}
+
+# Three colours of the Okabe-Ito palette.
 ok_blue   <- "#0072B2"
-ok_orange <- "#E69F00"
 ok_green  <- "#009E73"
 ok_red    <- "#D55E00"
-ok_purple <- "#CC79A7"
-ok_yellow <- "#F0E442"
-ok_sky    <- "#56B4E9"
 
 fam <- "HelveticaNeue"
 
@@ -60,8 +64,6 @@ theme_wp <- function(base_size = 10) {
     )
 }
 
-tex_esc <- function(x) gsub("_", "\\\\_", as.character(x))
-
 # -----------------------------------------------------------------------------
 # Figure 1: split conformal intervals on heteroscedastic 1D data.
 # -----------------------------------------------------------------------------
@@ -72,12 +74,10 @@ y_tr <- sin(x_tr[, 1]) + rnorm(n_train, sd = 0.15 + 0.25 * x_tr[, 1])
 x_new <- matrix(seq(0.1, 9.9, length.out = 200), ncol = 1)
 y_new <- sin(x_new[, 1]) + rnorm(200, sd = 0.15 + 0.25 * x_new[, 1])
 
-res_abs <- conformal_split(x_tr, y_tr, model = y_tr ~ .,
-                           x_new = x_new, alpha = 0.10,
-                           score_type = "absolute")
-res_norm <- conformal_split(x_tr, y_tr, model = y_tr ~ .,
-                            x_new = x_new, alpha = 0.10,
-                            score_type = "normalized")
+res_abs <- conformal_split(x_tr, y_tr, model = y ~ ., x_new = x_new,
+                           alpha = 0.10, score_type = "absolute", seed = 1)
+res_norm <- conformal_split(x_tr, y_tr, model = y ~ ., x_new = x_new,
+                            alpha = 0.10, score_type = "normalized", seed = 1)
 
 df_train <- data.frame(x = x_tr[, 1], y = y_tr)
 df_abs <- data.frame(
@@ -105,6 +105,7 @@ p1 <- ggplot() +
   scale_colour_manual(values = c(ok_blue, ok_red)) +
   scale_fill_manual(values = c(ok_blue, ok_red)) +
   facet_wrap(~ score, ncol = 2) +
+  scale_x_continuous(breaks = seq(0, 10, 2)) +
   labs(x = "x", y = "y") +
   theme_wp(base_size = 10) +
   theme(legend.position = "none",
@@ -114,68 +115,79 @@ p1 <- ggplot() +
 ggsave(file.path(fig_dir, "fig1_heteroscedastic.pdf"),
        p1, width = 5.5, height = 3.2, device = cairo_pdf)
 
-cat(sprintf("fig1: absolute coverage = %.3f, width = %.3f\n",
-            coverage(res_abs, y_new),
-            mean(interval_width(res_abs))))
-cat(sprintf("fig1: normalised coverage = %.3f, width = %.3f\n",
-            coverage(res_norm, y_new),
-            mean(interval_width(res_norm))))
+keep("hetero_split_width", mean(interval_width(res_abs)))
+keep("hetero_norm_narrowest", min(interval_width(res_norm)))
+keep("hetero_norm_widest", max(interval_width(res_norm)))
+hetero_once <- function(seed) {
+  set.seed(seed)
+  draw <- function(n) {
+    x <- matrix(runif(n, 0, 10), ncol = 1)
+    list(x = x, y = sin(x[, 1]) + rnorm(n, sd = 0.15 + 0.25 * x[, 1]))
+  }
+  train <- draw(400)
+  test <- draw(400)
+  one <- function(score) {
+    fit <- suppressWarnings(conformal_split(train$x, train$y, model = y ~ ., x_new = test$x,
+                                            alpha = 0.10, score_type = score, seed = seed))
+    c(coverage(fit, test$y), mean(interval_width(fit)))
+  }
+  c(one("absolute"), one("normalized"))
+}
+hetero <- rowMeans(vapply(seq_len(reps), hetero_once, numeric(4)))
+keep("hetero_split_mean_coverage", hetero[1])
+keep("hetero_split_mean_width", hetero[2])
+keep("hetero_norm_mean_coverage", hetero[3])
+keep("hetero_norm_mean_width", hetero[4])
 
 # -----------------------------------------------------------------------------
-# Figure 2: method comparison on a common dataset.
+# Figure 2 and Table 1: three methods, small and larger samples.
 # -----------------------------------------------------------------------------
-set.seed(20260418)
-n_cmp <- 500
-x_cmp <- matrix(rnorm(n_cmp * 4), ncol = 4)
-y_cmp <- x_cmp[, 1] * 1.5 + 0.5 * x_cmp[, 2]^2 + rnorm(n_cmp, sd = 1)
-x_cmp_new <- matrix(rnorm(400 * 4), ncol = 4)
-y_cmp_new <- x_cmp_new[, 1] * 1.5 + 0.5 * x_cmp_new[, 2]^2 + rnorm(400, sd = 1)
+draw_compare <- function(n) {
+  x <- matrix(rnorm(n * 4), ncol = 4)
+  list(x = x, y = 1.5 * x[, 1] + 0.5 * x[, 2]^2 + rnorm(n))
+}
+compare_once <- function(seed, n) {
+  set.seed(seed)
+  train <- draw_compare(n)
+  test <- draw_compare(400)
+  out <- conformal_compare(train$x, train$y, model = y ~ ., x_new = test$x,
+                           y_new = test$y, methods = c("split", "cv", "jackknife"),
+                           alpha = 0.10, seed = seed)
+  data.frame(n = n, seed = seed, out)
+}
+cmp <- do.call(rbind, lapply(c(60, 500), function(n) {
+  do.call(rbind, lapply(seq_len(reps), compare_once, n = n))
+}))
+for (n in c(60, 500)) for (m in c("split", "cv", "jackknife")) {
+  one <- cmp[cmp$n == n & cmp$method == m, ]
+  keep(sprintf("compare_%d_%s_coverage", n, m), mean(one$coverage))
+  keep(sprintf("compare_%d_%s_width", n, m), mean(one$mean_width))
+}
+for (n in c(60, 500)) {
+  split <- cmp$mean_width[cmp$n == n & cmp$method == "split"]
+  cv <- cmp$mean_width[cmp$n == n & cmp$method == "cv"]
+  keep(sprintf("compare_%d_cv_saving", n), 1 - mean(cv) / mean(split))
+  keep(sprintf("compare_%d_split_narrower", n), mean(split < cv))
+}
 
-cmp <- conformal_compare(
-  x_cmp, y_cmp,
-  model = y_cmp ~ .,
-  x_new = x_cmp_new, y_new = y_cmp_new,
-  methods = c("split", "cv", "jackknife"),
-  alpha = 0.10
-)
-
-cmp_df <- as.data.frame(cmp)
-# Expect columns: method, coverage, mean_width, target_coverage (varies)
-cmp_df$method_label <- factor(
-  c("split" = "Split conformal",
-    "cv" = "CV+",
-    "jackknife" = "Jackknife+")[cmp_df$method],
-  levels = c("Split conformal", "CV+", "Jackknife+")
-)
-
-p2 <- ggplot(cmp_df, aes(x = method_label)) +
-  geom_col(aes(y = mean_width), fill = ok_blue, width = 0.55) +
-  geom_text(aes(y = mean_width,
-                label = sprintf("coverage = %.2f", coverage)),
-            vjust = -0.6, size = 3.1, family = fam, colour = "grey20") +
-  scale_y_continuous(limits = c(0, max(cmp_df$mean_width) * 1.18),
-                     expand = c(0, 0)) +
+cmp_df <- cmp
+cmp_df$label <- factor(c(split = "Split conformal", cv = "CV+", jackknife = "Jackknife+")[cmp_df$method],
+                       levels = c("Split conformal", "CV+", "Jackknife+"))
+cmp_df$sample <- factor(sprintf("%d training rows", cmp_df$n),
+                        levels = c("60 training rows", "500 training rows"))
+p2 <- ggplot(cmp_df, aes(x = label, y = mean_width)) +
+  geom_boxplot(width = 0.5, fill = ok_blue, alpha = 0.25, colour = ok_blue,
+               outlier.size = 0.4, linewidth = 0.4) +
+  stat_summary(fun = mean, geom = "point", size = 1.8, colour = "grey10") +
+  facet_wrap(~ sample) +
   labs(x = NULL, y = "Mean interval width") +
-  theme_wp(base_size = 10)
+  theme_wp(base_size = 10) +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(size = 10, family = fam, colour = "grey20"),
+        axis.text.x = element_text(size = 8.5))
 
 ggsave(file.path(fig_dir, "fig2_compare.pdf"),
        p2, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# Emit a LaTeX table summarising the comparison.
-tab_lines <- c(
-  "\\begin{tabular}{lrrr}",
-  "\\toprule",
-  "Method & Target & Empirical coverage & Mean width \\\\",
-  "\\midrule"
-)
-for (i in seq_len(nrow(cmp_df))) {
-  r <- cmp_df[i, ]
-  tab_lines <- c(tab_lines,
-    sprintf("%s & %.2f & %.3f & %.3f \\\\",
-            r$method_label, 1 - 0.10, r$coverage, r$mean_width))
-}
-tab_lines <- c(tab_lines, "\\bottomrule", "\\end{tabular}")
-writeLines(tab_lines, file.path(tab_dir, "compare.tex"))
 
 # -----------------------------------------------------------------------------
 # Figure 3: APS prediction set sizes across difficulty deciles.
@@ -201,7 +213,7 @@ to_df <- function(x) {
 clf <- make_model(
   train_fun = function(x, y) {
     ranger::ranger(y ~ ., data = cbind(data.frame(y = y), to_df(x)),
-                   probability = TRUE, num.trees = 200)
+                   probability = TRUE, num.trees = 200, seed = 1)
   },
   predict_fun = function(object, x_new) {
     predict(object, data = to_df(x_new))$predictions
@@ -215,11 +227,8 @@ idx_test <- setdiff(seq_len(n_cls), idx_train)
 res_aps <- conformal_aps(z[idx_train, ], y_cls[idx_train], model = clf,
                          x_new = z[idx_test, ], alpha = 0.10, seed = 1)
 
-# Difficulty = entropy of the predicted probability vector.
-p_test <- clf$predict_fun(
-  clf$train_fun(z[idx_train, ], y_cls[idx_train]),
-  z[idx_test, ]
-)
+# Difficulty = entropy of the class probabilities behind each set.
+p_test <- clf$predict_fun(res_aps$fitted_model, validate_x(z[idx_test, ]))
 entropy <- -rowSums(p_test * log(p_test + 1e-12))
 decile <- cut(entropy, breaks = quantile(entropy, seq(0, 1, 0.1)),
               include.lowest = TRUE,
@@ -240,52 +249,52 @@ p3 <- ggplot(df3_summary, aes(x = decile, y = size)) +
 ggsave(file.path(fig_dir, "fig3_aps_sets.pdf"),
        p3, width = 5.5, height = 3.2, device = cairo_pdf)
 
-cat(sprintf("fig3: APS coverage = %.3f, mean set size = %.2f\n",
-            coverage(res_aps, y_cls[idx_test]), mean(sizes)))
+keep("aps_coverage", coverage(res_aps, y_cls[idx_test]))
+keep("aps_mean_size", mean(sizes))
+keep("aps_size_easiest", df3_summary$size[1])
+keep("aps_size_hardest", df3_summary$size[10])
+print(df3_summary)
 
 # -----------------------------------------------------------------------------
 # Figure 4: Mondrian marginal vs group-conditional coverage.
 # -----------------------------------------------------------------------------
-set.seed(20260418)
-n_m <- 1200
-x_m <- matrix(rnorm(n_m * 3), ncol = 3)
-grp <- factor(ifelse(x_m[, 1] > 0, "high-noise", "low-noise"))
-# Heteroscedastic by group: high-noise group has 4x variance.
-noise_sd <- ifelse(grp == "high-noise", 3, 0.75)
-y_m <- x_m[, 1] * 1.5 + rnorm(n_m, sd = noise_sd)
-
-x_m_new <- matrix(rnorm(400 * 3), ncol = 3)
-grp_new <- factor(ifelse(x_m_new[, 1] > 0, "high-noise", "low-noise"))
-noise_sd_new <- ifelse(grp_new == "high-noise", 3, 0.75)
-y_m_new <- x_m_new[, 1] * 1.5 + rnorm(400, sd = noise_sd_new)
-
-res_marg <- conformal_split(x_m, y_m, model = y_m ~ .,
-                            x_new = x_m_new, alpha = 0.10)
-res_mond <- conformal_mondrian(x_m, y_m, model = y_m ~ .,
-                               x_new = x_m_new,
-                               groups = grp, groups_new = grp_new,
-                               alpha = 0.10)
-
-cov_marg <- coverage_by_group(res_marg, y_m_new, grp_new)
-cov_mond <- coverage_by_group(res_mond, y_m_new, grp_new)
-
-df4 <- rbind(
-  data.frame(group = cov_marg$group, coverage = cov_marg$coverage,
-             method = "Split conformal (marginal)"),
-  data.frame(group = cov_mond$group, coverage = cov_mond$coverage,
-             method = "Mondrian (group-conditional)")
-)
-df4$method <- factor(df4$method,
-                     levels = c("Split conformal (marginal)",
-                                "Mondrian (group-conditional)"))
+draw_groups <- function(n) {
+  x <- matrix(rnorm(n * 3), ncol = 3)
+  group <- factor(ifelse(x[, 1] > 0, "high-noise", "low-noise"))
+  # Standard deviation 3 against 0.75
+  list(x = x, group = group,
+       y = 1.5 * x[, 1] + rnorm(n, sd = ifelse(group == "high-noise", 3, 0.75)))
+}
+groups_once <- function(seed) {
+  set.seed(seed)
+  train <- draw_groups(1200)
+  test <- draw_groups(400)
+  split <- conformal_split(train$x, train$y, model = y ~ ., x_new = test$x,
+                           alpha = 0.10, seed = seed)
+  mond <- conformal_mondrian(train$x, train$y, model = y ~ ., x_new = test$x,
+                             groups = train$group, groups_new = test$group,
+                             alpha = 0.10, seed = seed)
+  rbind(data.frame(method = "split", coverage_by_group(split, test$y, test$group)),
+        data.frame(method = "mondrian", coverage_by_group(mond, test$y, test$group)))
+}
+df4 <- do.call(rbind, lapply(seq_len(reps), groups_once))
+df4 <- aggregate(coverage ~ method + group, data = df4, FUN = mean)
+for (i in seq_len(nrow(df4))) {
+  keep(sprintf("mondrian_%s_%s", df4$method[i], sub("-noise", "", df4$group[i])), df4$coverage[i])
+}
+df4$method <- factor(c(split = "Split conformal", mondrian = "Mondrian")[df4$method],
+                     levels = c("Split conformal", "Mondrian"))
 
 p4 <- ggplot(df4, aes(x = group, y = coverage, fill = method)) +
   geom_hline(yintercept = 0.90, linewidth = 0.35,
              colour = "grey50", linetype = "dashed") +
   geom_col(position = position_dodge(width = 0.7), width = 0.6) +
-  scale_fill_manual(values = c(ok_orange, ok_blue)) +
-  scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
-  labs(x = NULL, y = "Empirical coverage") +
+  geom_text(aes(label = sprintf("%.2f", coverage)),
+            position = position_dodge(width = 0.7), vjust = 1.8,
+            size = 3.1, family = fam, colour = "white") +
+  scale_fill_manual(values = c(ok_red, ok_blue)) +
+  scale_y_continuous(limits = c(0, 1.02), expand = c(0, 0), breaks = seq(0, 1, 0.25)) +
+  labs(x = NULL, y = "Mean empirical coverage") +
   guides(fill = guide_legend(nrow = 1)) +
   theme_wp(base_size = 10)
 
@@ -295,88 +304,66 @@ ggsave(file.path(fig_dir, "fig4_mondrian.pdf"),
 # -----------------------------------------------------------------------------
 # Figure 5: weighted conformal under covariate shift.
 # -----------------------------------------------------------------------------
-set.seed(20260418)
-n_w <- 600
-x_w <- matrix(rnorm(n_w), ncol = 1)
-y_w <- 1.5 * x_w[, 1] + rnorm(n_w, sd = 0.5 + 0.3 * abs(x_w[, 1]))
+draw_shift <- function(n, mean) {
+  x <- matrix(rnorm(n, mean = mean), ncol = 1)
+  list(x = x, y = 1.5 * x[, 1] + rnorm(n, sd = 0.5 + 0.3 * abs(x[, 1])))
+}
+ratio <- function(x) dnorm(x[, 1], mean = 1.5) / dnorm(x[, 1])
+shift_once <- function(seed) {
+  set.seed(seed)
+  train <- draw_shift(600, 0)
+  test <- draw_shift(400, 1.5)
+  split <- conformal_split(train$x, train$y, model = y ~ ., x_new = test$x,
+                           alpha = 0.10, seed = seed)
+  # The test-point weights give the exact procedure of Tibshirani et al. (2019),
+  # in which each test point receives its own conformal quantile.
+  weighted <- conformal_weighted(train$x, train$y, model = y ~ ., x_new = test$x,
+                                 weights = ratio(train$x), weights_new = ratio(test$x),
+                                 alpha = 0.10, seed = seed)
+  w <- interval_width(weighted)
+  data.frame(split_coverage = coverage(split, test$y),
+             weighted_coverage = coverage(weighted, test$y),
+             split_width = median(interval_width(split)),
+             weighted_width = median(w), unbounded = mean(is.infinite(w)))
+}
+shift <- colMeans(do.call(rbind, lapply(seq_len(reps), shift_once)))
+for (s in names(shift)) keep(paste0("shift_", s), shift[[s]])
 
-x_w_new <- matrix(rnorm(400, mean = 1.5, sd = 1), ncol = 1)
-y_w_new <- 1.5 * x_w_new[, 1] + rnorm(400, sd = 0.5 + 0.3 * abs(x_w_new[, 1]))
-
-w <- dnorm(x_w[, 1], mean = 1.5, sd = 1) / dnorm(x_w[, 1], mean = 0, sd = 1)
-# The test-point weights give the exact procedure of Tibshirani et al. (2019),
-# in which each test point receives its own conformal quantile.
-w_new <- dnorm(x_w_new[, 1], mean = 1.5, sd = 1) /
-  dnorm(x_w_new[, 1], mean = 0, sd = 1)
-
-res_std <- conformal_split(x_w, y_w, model = y_w ~ .,
-                           x_new = x_w_new, alpha = 0.10)
-res_wcp <- conformal_weighted(x_w, y_w, model = y_w ~ .,
-                              x_new = x_w_new,
-                              weights = w, weights_new = w_new, alpha = 0.10)
-
-df6 <- data.frame(
-  method = c("Split conformal", "Weighted conformal"),
-  coverage = c(coverage(res_std, y_w_new),
-               coverage(res_wcp, y_w_new)),
-  width = c(mean(interval_width(res_std)),
-            mean(interval_width(res_wcp)))
-)
-df6$method <- factor(df6$method,
-                     levels = c("Split conformal", "Weighted conformal"))
-
-p6 <- ggplot(df6, aes(x = method, y = coverage, fill = method)) +
-  geom_col(width = 0.55) +
+df5 <- data.frame(method = c("Split conformal", "Weighted conformal"),
+                  coverage = shift[c("split_coverage", "weighted_coverage")])
+p6 <- ggplot(df5, aes(x = method, y = coverage, fill = method)) +
   geom_hline(yintercept = 0.90, linewidth = 0.35,
              colour = "grey50", linetype = "dashed") +
-  geom_text(aes(label = sprintf("width = %.2f", width)),
+  geom_col(width = 0.5) +
+  geom_text(aes(label = sprintf("%.2f", coverage)),
             vjust = 1.8, size = 3.1, family = fam, colour = "white") +
-  scale_fill_manual(values = c(ok_orange, ok_blue)) +
+  scale_fill_manual(values = c(ok_red, ok_blue)) +
   scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
-  labs(x = NULL, y = "Empirical coverage on shifted test set") +
+  labs(x = NULL, y = "Mean coverage on shifted test sets") +
   guides(fill = "none") +
   theme_wp(base_size = 10)
 
 ggsave(file.path(fig_dir, "fig5_weighted.pdf"),
        p6, width = 5.5, height = 3.0, device = cairo_pdf)
 
-cat(sprintf("fig5: std coverage = %.3f, weighted coverage = %.3f\n",
-            df6$coverage[1], df6$coverage[2]))
-
 # -----------------------------------------------------------------------------
 # Figure 6: COMPAS fairness case study (real data).
 # -----------------------------------------------------------------------------
-set.seed(20260419)
+# paper/data/compas.csv holds the eleven columns used here, from ProPublica's
+# compas-scores-two-years.csv. Names, dates of birth and case numbers are left out.
 compas <- read.csv("paper/data/compas.csv", stringsAsFactors = FALSE)
+keep("compas_file", nrow(compas))
 # ProPublica's standard screening.
-compas <- compas[compas$days_b_screening_arrest <= 30 &
-                 compas$days_b_screening_arrest >= -30 &
-                 compas$is_recid != -1 &
-                 compas$c_charge_degree != "O" &
-                 compas$score_text != "N/A", ]
+compas <- subset(compas, days_b_screening_arrest <= 30 & days_b_screening_arrest >= -30 &
+                   is_recid != -1 & c_charge_degree != "O" & score_text != "N/A")
+keep("compas_screened", nrow(compas))
 compas <- compas[compas$race %in% c("African-American", "Caucasian"), ]
+keep("compas_used", nrow(compas))
 compas$race <- factor(compas$race,
                       levels = c("Caucasian", "African-American"))
 compas$outcome <- factor(as.character(compas$two_year_recid),
                           levels = c("0", "1"),
                           labels = c("No recid", "Recid"))
-compas$sex <- factor(compas$sex)
-
-set.seed(20260419)
-n <- nrow(compas)
-idx_cal <- sample(n, size = floor(n / 2))
-train_df <- compas[-idx_cal, ]
-cal_df   <- compas[idx_cal, ]
-
-fit <- glm(outcome ~ age + sex + priors_count +
-             juv_fel_count + juv_misd_count + c_charge_degree,
-           data = train_df, family = "binomial")
-
-feature_cols <- c("age", "sex", "priors_count",
-                  "juv_fel_count", "juv_misd_count", "c_charge_degree")
-x_cal  <- cal_df[, feature_cols]
-y_cal  <- cal_df$outcome
-race_cal <- cal_df$race
 
 # Encode features as a numeric matrix (predictset requires numeric x).
 make_xmat <- function(df) {
@@ -398,38 +385,37 @@ glm_pipeline <- make_model(
   type = "classification"
 )
 
-# Calibrate conformal APS on half the training, test on remainder.
-inner <- sample(nrow(train_df), size = floor(nrow(train_df) / 2))
-x_train <- make_xmat(train_df[inner, ])
-y_train <- train_df$outcome[inner]
-x_val   <- make_xmat(train_df[-inner, ])
-y_val   <- train_df$outcome[-inner]
-race_val <- train_df$race[-inner]
-
-res_marginal <- conformal_aps(x_train, y_train, model = glm_pipeline,
-                              x_new = x_val, alpha = 0.10, seed = 1)
-
-res_mondrian <- conformal_mondrian_class(
-  x_train, y_train, model = glm_pipeline,
-  x_new = x_val, alpha = 0.10,
-  groups = train_df$race[inner], groups_new = race_val
-)
-
-cov_marg_by_race  <- coverage_by_group(res_marginal, y_val, race_val)
-cov_mond_by_race  <- coverage_by_group(res_mondrian, y_val, race_val)
-
-df6 <- rbind(
-  data.frame(group = cov_marg_by_race$group,
-             coverage = cov_marg_by_race$coverage,
-             method = "Marginal APS"),
-  data.frame(group = cov_mond_by_race$group,
-             coverage = cov_mond_by_race$coverage,
-             method = "Mondrian APS")
-)
-df6$group <- factor(df6$group,
-                    levels = c("Caucasian", "African-American"))
-df6$method <- factor(df6$method,
-                     levels = c("Marginal APS", "Mondrian APS"))
+# Half of the defendants to train and calibrate, half to test, 200 times over.
+# Both methods use the same score (LAC), so the only difference is the groups.
+x_all <- make_xmat(compas)
+compas_once <- function(seed) {
+  set.seed(seed)
+  test <- sample(nrow(compas), floor(nrow(compas) / 2))
+  y <- compas$outcome
+  race <- compas$race
+  pooled <- conformal_lac(x_all[-test, ], y[-test], model = glm_pipeline,
+                          x_new = x_all[test, ], alpha = 0.10, seed = seed)
+  mond <- conformal_mondrian_class(x_all[-test, ], y[-test], model = glm_pipeline,
+                                   x_new = x_all[test, ], alpha = 0.10, seed = seed,
+                                   groups = race[-test], groups_new = race[test])
+  size <- function(r) tapply(set_size(r), race[test], mean)
+  one <- function(r, method) {
+    out <- coverage_by_group(r, y[test], race[test])
+    data.frame(method = method, group = out$group, coverage = out$coverage,
+               size = as.numeric(size(r)[out$group]))
+  }
+  rbind(one(pooled, "pooled"), one(mond, "mondrian"))
+}
+df6 <- do.call(rbind, lapply(seq_len(reps), compas_once))
+df6 <- aggregate(cbind(coverage, size) ~ method + group, data = df6, FUN = mean)
+for (i in seq_len(nrow(df6))) {
+  short <- sprintf("compas_%s_%s", df6$method[i], c("Caucasian" = "white", "African-American" = "black")[df6$group[i]])
+  keep(paste0(short, "_coverage"), df6$coverage[i])
+  keep(paste0(short, "_size"), df6$size[i])
+}
+df6$group <- factor(df6$group, levels = c("Caucasian", "African-American"))
+df6$method <- factor(c(pooled = "One quantile for everyone", mondrian = "Mondrian: one per group")[df6$method],
+                     levels = c("One quantile for everyone", "Mondrian: one per group"))
 
 p6 <- ggplot(df6, aes(x = group, y = coverage, fill = method)) +
   geom_hline(yintercept = 0.90, linewidth = 0.35,
@@ -438,20 +424,14 @@ p6 <- ggplot(df6, aes(x = group, y = coverage, fill = method)) +
   geom_text(aes(label = sprintf("%.3f", coverage)),
             position = position_dodge(width = 0.7), vjust = 1.8,
             size = 3.1, family = fam, colour = "white") +
-  scale_fill_manual(values = c("Marginal APS" = ok_orange,
-                                "Mondrian APS" = ok_blue)) +
+  scale_fill_manual(values = c(ok_red, ok_blue)) +
   scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
-  labs(x = NULL, y = "Empirical coverage at target 0.90") +
+  labs(x = NULL, y = "Mean empirical coverage") +
   guides(fill = guide_legend(nrow = 1)) +
   theme_wp(base_size = 10)
 
 ggsave(file.path(fig_dir, "fig6_compas.pdf"),
        p6, width = 5.5, height = 3.2, device = cairo_pdf)
 
-cat(sprintf("fig6 COMPAS: marg C=%.3f AA=%.3f; mond C=%.3f AA=%.3f\n",
-            cov_marg_by_race$coverage[cov_marg_by_race$group == "Caucasian"],
-            cov_marg_by_race$coverage[cov_marg_by_race$group == "African-American"],
-            cov_mond_by_race$coverage[cov_mond_by_race$group == "Caucasian"],
-            cov_mond_by_race$coverage[cov_mond_by_race$group == "African-American"]))
-
-cat("\n--- done ---\n")
+dir.create("paper/rj_submit/data", showWarnings = FALSE)
+write.csv(results, "paper/rj_submit/data/results.csv", row.names = FALSE)

@@ -1,14 +1,14 @@
 # make_slide_figures.R (predictset)
 # Prepare slide-ready figures:
 #  1. Copy the paper's gallery and deep-dive figures into slides/figures/
-#  2. Copy the paper's COMPAS figure as the hero figure
+#  2. Copy the paper's COMPAS figure
 #  3. Generate a QR code pointing to the paper PDF
 #
 # Usage:  Rscript make_slide_figures.R
 
 suppressPackageStartupMessages({
   if (!requireNamespace("qrcode", quietly = TRUE)) {
-    install.packages("qrcode", repos = "https://cloud.r-project.org")
+    stop("Install the qrcode package first.")
   }
   library(qrcode)
 })
@@ -19,7 +19,7 @@ if (!dir.exists(fig_dir)) dir.create(fig_dir, recursive = TRUE)
 # ------------------------------------------------------------------
 # 1. Copy paper figures into slides/figures/
 #    - fig1_heteroscedastic.pdf   gallery (regression, abs vs norm)
-#    - fig2_compare.pdf           deep-dive (split vs CV+ vs Jackknife+)
+#    - fig2_compare.pdf           comparison (split, CV+, Jackknife+)
 #    - fig3_aps_sets.pdf          gallery (classification adaptive sets)
 #    - fig4_mondrian.pdf          gallery (group-conditional coverage)
 #    - fig5_weighted.pdf          gallery (covariate-shift correction)
@@ -45,7 +45,7 @@ for (f in paper_figs) {
 }
 
 # ------------------------------------------------------------------
-# 2. Hero figure: COMPAS per-group coverage (marginal vs Mondrian APS)
+# 2. Hero figure: group coverage in simulated data (split vs Mondrian)
 # ------------------------------------------------------------------
 src <- file.path("..", "figures", "fig6_compas.pdf")
 dst <- file.path(fig_dir, "hero_figure.pdf")

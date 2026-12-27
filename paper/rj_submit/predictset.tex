@@ -7,45 +7,43 @@
 \maketitle
 
 \abstract{%
-The predictset package implements model-agnostic conformal prediction for regression and classification in R. It constructs prediction intervals and prediction sets with finite-sample, distribution-free coverage guarantees around any fitted model, including lm, glm, ranger, xgboost, and arbitrary user-defined models. Eleven methods are covered: split conformal, CV+, Jackknife+, conformalized quantile regression, adaptive prediction sets, regularised APS, least-ambiguous classifiers, Mondrian conformal prediction for group-conditional coverage, weighted conformal prediction for covariate shift, and adaptive conformal inference for sequential prediction. Diagnostics for marginal, group-conditional, and binned coverage are included. The package is available on CRAN.
+The predictset package implements model-agnostic conformal prediction for regression and classification in R. It constructs prediction intervals and prediction sets around any model, including lm, glm, ranger, xgboost, and user-defined models. Most methods guarantee coverage in finite samples whatever the distribution of the data. Ten methods are covered: split conformal, CV+, Jackknife+, conformalized quantile regression, adaptive prediction sets, regularised APS, least-ambiguous classifiers, Mondrian conformal prediction for group-conditional coverage, weighted conformal prediction for covariate shift, and adaptive conformal inference for sequential prediction. Diagnostics for marginal, group-conditional, and binned coverage are included. The package is available on CRAN.
 }
 
 \section{Introduction}\label{introduction}
 
-The \CRANpkg{predictset} package wraps any fitted model in a calibrated layer
-of predictive uncertainty. For regression it returns prediction intervals; for
-classification it returns prediction sets. Both carry a finite-sample coverage
-guarantee that holds without distributional assumptions, provided only that
-calibration and test data are exchangeable. The package is on CRAN and
-interoperates with base R model classes, \CRANpkg{ranger}, \CRANpkg{xgboost}, and
-anything a user can wrap in a training and prediction function.
+The \CRANpkg{predictset} package wraps any model in a layer of predictive
+uncertainty. For regression it returns prediction intervals; for classification
+it returns prediction sets. For most of its methods the coverage holds in finite
+samples and without distributional assumptions, provided that calibration and
+test data are exchangeable. The package is on CRAN and works with base R model
+classes, \CRANpkg{ranger}, \CRANpkg{xgboost}, and anything a user can wrap in a
+training and a prediction function.
 
 Conformal prediction, originating in the work of \citet{vovk2005algorithmic}, has
-seen sustained methodological development over the past decade. The
-finite-sample validity result is appealing: unlike parametric, bootstrap, and
-Bayesian intervals, conformal coverage does not depend on correct model
-specification or asymptotic approximation. Recent advances, notably
+seen sustained methodological development over the past decade. Its appeal is
+that, unlike parametric, bootstrap, and Bayesian intervals, conformal coverage
+does not depend on correct model specification or asymptotic approximation.
 Jackknife+ \citep{barber2021predictive}, conformalized quantile regression
 \citep{romano2019conformalized}, and adaptive prediction sets
-\citep{romano2020classification}, have closed the practical efficiency gap that
-once limited the framework to toy problems.
+\citep{romano2020classification} make the intervals and sets smaller or better
+adapted to each case.
 
-R has lagged this development. The \CRANpkg{probably} package provides
+Tools in R cover parts of this. The \CRANpkg{probably} package provides
 conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does not cover classification, Jackknife+, or the methods designed for
 heterogeneous coverage guarantees. The research code released alongside
 \citet{lei2018distribution}, distributed as the \pkg{conformalInference} GitHub
-repository, is not on CRAN and has not been updated since 2022. The one CRAN package
-for conformal classification, \pkg{conformalClassification}, was archived in
-May 2026.
+repository, is not on CRAN and has not been updated since 2022.
+\pkg{conformalClassification}, a CRAN package for Mondrian classification, was
+archived in May 2026. \CRANpkg{conformalForecast} has adaptive conformal
+inference for multistep forecasts.
 
-\CRANpkg{predictset} fills these gaps. It covers eleven methods across
-regression, classification, and sequential prediction. It ships with a
-model-agnostic interface that accepts formulas, pre-fitted models of several
-standard classes, and arbitrary user-defined train and predict functions. It
-has four runtime imports (\CRANpkg{cli}, \code{grDevices}, \code{graphics},
-\code{stats}), all of which ship with base R apart from \CRANpkg{cli}, and
-no hard ties to any modelling framework. Diagnostics for marginal,
-group-conditional, and binned coverage are included as first-class functions.
+\CRANpkg{predictset} brings regression, classification, and sequential methods
+together: ten methods with one way of supplying a model, which can be a formula,
+a fitted model of several standard classes, or a pair of user-defined training
+and prediction functions. Outside base R it imports \CRANpkg{cli} and
+\CRANpkg{rlang}. Functions for marginal, group-conditional, and binned coverage
+are included.
 
 \section{Background}\label{background}
 
@@ -54,8 +52,8 @@ calibration set, produces a nonconformity score per calibration point, and
 uses an empirical quantile of those scores to construct an interval or set
 around each new prediction. The resulting interval has marginal coverage at
 least \(1-\alpha\), where \(\alpha\) is a user-specified miscoverage level, as
-long as calibration and test points are drawn from the same joint
-distribution.
+long as calibration and test points are exchangeable. The probability is an
+average over calibration samples and test points.
 
 \textbf{Split conformal.} The canonical variant divides the training data into
 two halves, fits the model on one, computes absolute residuals on the other,
@@ -65,8 +63,11 @@ calibration residuals \citep{lei2018distribution}.
 
 \textbf{Cross-validated variants.} Splitting halves the effective sample size.
 Jackknife+ avoids this by leave-one-out refitting; CV+ generalises to
-\(K\)-fold. Both use the residuals from held-out folds directly, with a
-slightly weaker theoretical guarantee of \(1-2\alpha\) \citep{barber2021predictive}.
+\(K\)-fold. Both use the residuals from held-out folds directly, with a weaker
+theoretical guarantee: \(1-2\alpha\) for Jackknife+, and slightly less for CV+
+\citep[Theorems 1 and 4]{barber2021predictive}. Both also need a model whose fit does
+not depend on the order of the rows. In practice coverage is usually close to
+\(1-\alpha\).
 
 \textbf{Quantile regression.} Conformalized quantile regression (CQR) fits two
 quantile models, one for a lower quantile and one for an upper quantile, then
@@ -96,28 +97,25 @@ long-run target coverage even under sequential distribution drift
 
 \subsection{Architecture and dependencies}\label{architecture-and-dependencies}
 
-\CRANpkg{predictset} is pure R with no compiled code. Runtime imports are
-\CRANpkg{cli} (user-facing messages), \code{grDevices}, \code{graphics}, and
-\code{stats}. R 4.1.0 or later is required. Optional packages enable specific
-examples: \CRANpkg{ranger} for random-forest workflows, \CRANpkg{ggplot2} for
-plotting, and the \CRANpkg{parsnip}, \CRANpkg{probably}, \CRANpkg{rsample},
-and \CRANpkg{workflows} packages for tidymodels integration.
+\CRANpkg{predictset} is pure R with no compiled code. It imports \CRANpkg{cli}
+and \CRANpkg{rlang} for messages, and \code{graphics}, \code{grDevices},
+\code{stats}, and \code{utils}, which come with R. R 4.1.0 or later is required.
+\CRANpkg{ranger} is used in examples when it is installed.
 
 \subsection{The three-tier model interface}\label{the-three-tier-model-interface}
 
-Every conformal function accepts a \code{model} argument in one of three
-forms:
+Most conformal functions accept a \code{model} argument in one of three forms:
 
 \begin{enumerate}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
   A formula (for example \code{y \~{} .}), which causes the package to fit
-  \code{lm} internally.
+  \code{lm}, or a logistic \code{glm} for two classes.
 \item
-  A pre-fitted model object of a recognised class: \code{lm}, \code{glm},
-  or \CRANpkg{ranger}. The package extracts training and prediction
-  functions automatically.
+  A fitted model that keeps its formula and its call, such as \code{lm},
+  \code{glm}, or \CRANpkg{ranger}. The package fits it again on the training
+  half with the same formula and settings, so the object is a template.
 \item
   A \code{predictset\_model} object created with \code{make\_model()}, which
   takes a training function, a prediction function, and a type argument
@@ -125,16 +123,19 @@ forms:
   for \CRANpkg{xgboost}, \CRANpkg{keras}, \CRANpkg{lightgbm}, and any custom wrapper.
 \end{enumerate}
 
-The same interface carries across all eleven conformal methods. Users never
-subclass, never register, and never write a dispatch adaptor.
+There are three exceptions. \code{conformal\_cqr()} takes two
+\code{make\_model()} objects, one for each quantile. \code{conformal\_aci()}
+takes predictions and outcomes in order, and no model. With more than two
+classes a formula is not enough, because the model has to return a probability
+for each class.
 
 \subsection{Score functions}\label{score-functions}
 
 Regression methods default to absolute residuals. \code{conformal\_split()}
 also accepts \code{score\_type = "normalized"}, which scales each residual
-by a locally estimated standard deviation. This yields interval widths that
-adapt to input-dependent noise, closing much of the practical gap between
-split conformal and CQR without the cost of a separate quantile model.
+by an estimate of the expected absolute residual at that point, so that the
+width of the interval follows the noise. The estimate is a linear model of the
+absolute residuals unless the user supplies another.
 
 Classification methods expose score type through the choice of
 function. \code{conformal\_aps()} uses cumulative-rank scores.
@@ -146,37 +147,39 @@ function. \code{conformal\_aps()} uses cumulative-rank scores.
 Each family returns its own S3 object. The regression class is
 \code{predictset\_reg}. The classification class is
 \code{predictset\_class}. The sequential class is
-\code{predictset\_aci}. Each class has
-\code{print()}, \code{plot()},
-and \code{predict()} methods. The \code{predict()} method supports the
-``fit once, predict many times'' workflow: a conformal object retains its
-calibration quantile and its fitted model, so new data can be scored without
-refitting.
+\code{predictset\_aci}. Each has \code{print()} and \code{plot()} methods, and
+the first two have \code{summary()} and \code{predict()}. A conformal object
+keeps its calibration quantile and its fitted model, so \code{predict()} gives
+intervals or sets for new data without refitting.
 
 \subsection{Reproducibility}\label{reproducibility}
 
-Nonconformity-score computation and quantile selection are deterministic
-given the input. Randomised APS uses R's stream; users can set the seed
-before calling any conformal function. The default for APS randomisation is
-\code{FALSE}, which gives slightly conservative sets in exchange for exact
-reproducibility.
+The split into training and calibration data is random, and so are the APS and
+RAPS scores, which use a uniform random number for each case as published. Every
+function that draws random numbers has a \code{seed} argument, which applies to
+that call only and leaves the user's random number stream as it was.
+\code{randomize = FALSE} gives deterministic APS and RAPS sets, which are larger.
 
 \section{Regression methods}\label{regression-methods}
 
 \code{conformal\_split()} is the default entry point for regression. It
 implements split conformal with a choice of absolute or normalised residual
 scoring. Figure \ref{fig:hetero} shows the effect of the score choice on a
-one-dimensional heteroscedastic problem: absolute-residual intervals are
-constant-width, while normalised intervals narrow where the fit is confident
-and widen where it is not.
+one-dimensional problem whose noise grows with the predictor. The
+absolute-residual interval is 5.8 wide everywhere.
+The normalised one runs from 1.2 to
+8.7. Over 200 such data sets both covered
+90 per cent on average, and the normalised
+intervals were narrower: 5.21 against
+5.78.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A two-panel scatter plot of 400 training points under a sinusoidal signal with noise that grows with the input. The left panel shows absolute-residual conformal intervals as a constant-width band around the fitted curve. The right panel shows normalised-residual intervals that narrow near the left edge where noise is low and widen toward the right where noise is higher. Both panels report empirical coverage near 0.90 and similar mean interval widths.},]{figures/fig1_heteroscedastic} 
+{\centering \includegraphics[width=1\linewidth,alt={Two scatter plots of the same 400 training points, which spread out as x grows. On the left the interval is a band of constant width around a straight line. On the right the band is narrow at the left edge and widens steadily towards the right, following the spread of the points.},]{figures/fig1_heteroscedastic} 
 
 }
 
-\caption{Split-conformal prediction intervals on a one-dimensional heteroscedastic problem at target coverage 0.90. Grey points show 400 training observations drawn from a sine signal with heteroscedastic Gaussian noise. Shaded bands are 200 test-point intervals from \texttt{conformal\_split()} with \texttt{score\_type = "absolute"} (left, empirical coverage 0.890, mean width 5.45) and \texttt{score\_type = "normalized"} (right, empirical coverage 0.905, mean width 5.34). The normalised scoring produces narrower intervals where noise is low without losing coverage.}\label{fig:hetero}
+\caption{Split conformal intervals at target coverage 0.90, where the noise grows with the predictor. Grey points are the 400 training observations. Lines are the fitted linear model and bands the intervals from \texttt{conformal\_split()} with \texttt{score\_type = "absolute"} (left) and \texttt{score\_type = "normalized"} (right), both with the same split.}\label{fig:hetero}
 \end{figure}
 
 \code{conformal\_cv()} implements CV+ with a default of ten folds, and
@@ -190,78 +193,78 @@ canonical choices are \CRANpkg{quantreg}, gradient-boosted quantile
 regression via \CRANpkg{lightgbm} or \CRANpkg{xgboost}, or quantile random forests
 via \CRANpkg{ranger}.
 
-Table \ref{tab:compare} compares split, CV+, and Jackknife+ on a common
-synthetic regression task. All three methods hit target coverage; the
-cross-validated variants produce tighter intervals at the cost of additional
-model fits.
+Table \ref{tab:compare} and Figure \ref{fig:compare} compare split conformal,
+CV+, and Jackknife+ on simulated data with four predictors and a linear model
+that misses one curved effect. All three reach the target. With 60 training rows
+CV+ intervals are 7 per cent narrower on average
+than split conformal intervals, because the model is fitted to nearly all the
+data and not to half of it. With 500 rows the saving is
+0.8 per cent. Single data sets vary far more than
+that: split conformal gave the narrower intervals in
+32 per cent of the data sets with 60 rows and in
+46 per cent of those with 500. A comparison on
+one data set therefore says little about which method to prefer.
 
 \begin{table}
 
-\caption{\label{tab:compare}Empirical coverage and mean interval width across three regression methods on a common sample. Synthetic data with 500 training points, 400 test points, and Gaussian noise with unit standard deviation. Target coverage 0.90. The CV+ variant is fit with ten folds; Jackknife+ is leave-one-out. All three methods reach target coverage; the cross-validated variants achieve meaningfully tighter intervals.}
+\caption{\label{tab:compare}Mean coverage and mean interval width over 200 simulated data sets, for two sizes of training sample. Target coverage 0.90; 400 test points in each data set. CV+ uses ten folds.}
 \centering
-\begin{tabular}[t]{lrrr}
+\begin{tabular}[t]{lrrrr}
 \toprule
-Method & Target & Empirical coverage & Mean width\\
+Method & Coverage, n = 60 & Width, n = 60 & Coverage, n = 500 & Width, n = 500\\
 \midrule
-Split conformal & 0.9 & 0.925 & 4.340\\
-CV+ & 0.9 & 0.907 & 4.016\\
-Jackknife+ & 0.9 & 0.905 & 4.027\\
+Split conformal & 0.906 & 4.617 & 0.900 & 3.975\\
+CV+ & 0.903 & 4.275 & 0.900 & 3.944\\
+Jackknife+ & 0.901 & 4.237 & 0.899 & 3.937\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Figure \ref{fig:compare} shows the same comparison visually, with mean
-interval width on the vertical axis and realised empirical coverage
-annotated above each bar.
-
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A bar chart with three bars, one each for split conformal, CV+, and Jackknife+. The split conformal bar is the tallest at about 4.34 units of mean interval width; the CV+ and Jackknife+ bars are nearly identical and about 9 per cent shorter, at around 4.02 units. Each bar has its empirical coverage labelled above it: 0.925 for split, 0.907 for CV+, and 0.905 for Jackknife+.},]{figures/fig2_compare} 
+{\centering \includegraphics[width=1\linewidth,alt={Box plots of interval width for split conformal, CV+, and Jackknife+ in two panels. With 60 training rows the split conformal box is higher and much taller than the other two. With 500 training rows the three boxes are nearly level at about 4.},]{figures/fig2_compare} 
 
 }
 
-\caption{Mean prediction-interval width across split, CV+, and Jackknife+ on a common regression task. Bars show mean width; text above each bar reports empirical coverage on a 400-point held-out test set. Target coverage is 0.90. CV+ and Jackknife+ recover roughly 9 per cent width relative to split conformal by using all training data for both fitting and calibration.}\label{fig:compare}
+\caption{Mean interval width in each of 200 simulated data sets, by method and size of training sample. Boxes show the middle half of the data sets and dots the averages in Table 1. Target coverage 0.90.}\label{fig:compare}
 \end{figure}
 
 \section{Classification methods}\label{classification-methods}
 
-\code{conformal\_aps()} constructs prediction sets by adding classes in
-descending probability until the cumulative mass exceeds a calibrated
-threshold. It supports both deterministic and randomised variants; the
-latter achieves exact marginal coverage at the cost of non-reproducibility
-without an explicit seed.
+\code{conformal\_aps()} builds a set by adding classes in descending order of
+probability until a calibrated threshold is reached. The published method uses a
+uniform random number for each case, which brings coverage close to the target.
+Without it, sets are larger than they need to be.
 
-Figure \ref{fig:aps} illustrates the adaptive nature of APS on a
-three-class synthetic task. Points near the decision boundary are assigned
-larger prediction sets; confident predictions receive single-class sets.
-This is the central advantage of APS over a fixed top-\(k\) rule: set size
-scales with model uncertainty.
+Figure \ref{fig:aps} shows sets adapting to the difficulty of each case in a
+simulated task with three classes. In the easiest tenth of cases the sets hold
+1.0 class on average, and in the hardest tenth
+1.9.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A bar chart with ten bars, one per entropy decile. Mean prediction-set size starts at 1.00 for the lowest-entropy decile and rises across the deciles to 1.83 for the highest, with a small dip at the ninth decile. The upward trend shows APS producing larger sets for harder, higher-entropy test points.},]{figures/fig3_aps_sets} 
+{\centering \includegraphics[width=1\linewidth,alt={Bar chart of mean prediction set size by entropy decile. The first four deciles have sets of one class. From the fifth the size rises, from about 1.2 to 1.9 in the tenth.},]{figures/fig3_aps_sets} 
 
 }
 
-\caption{Mean APS prediction-set size grouped by predictive entropy decile, three-class synthetic task, target coverage 0.90. Training set of 600 observations with three classes separable up to an overlap region around the decision boundary; 300 test points scored by \texttt{conformal\_aps()} wrapping a 200-tree \texttt{ranger} classifier. Difficulty deciles are computed from the entropy of the classifier softmax output. Mean set size rises with entropy, from 1.00 in the lowest decile to 1.83 in the highest, against a mean of 1.36 overall and a maximum possible size of three.}\label{fig:aps}
+\caption{Mean size of APS prediction sets by difficulty, target coverage 0.90. A random forest of 200 trees is trained and calibrated on 600 simulated cases in three classes and applied to 300 more. Difficulty is the entropy of the forest's class probabilities, in tenths.}\label{fig:aps}
 \end{figure}
 
 \code{conformal\_raps()} implements the regularised variant of
 \citet{angelopoulos2021uncertainty}. A penalty term discourages set sizes beyond a
-threshold rank, yielding smaller sets when model probabilities are heavy-tailed.
+threshold rank, which usually makes sets smaller when there are many unlikely
+classes. Coverage holds for any size of penalty.
 
 \code{conformal\_lac()} implements the least-ambiguous classifier of
 \citet{sadinle2019least}, which uses one minus the predicted probability of the
-true class as the nonconformity score. LAC tends to produce smaller sets
-than APS when classes are well-separated but sacrifices the
-conditional-coverage property that APS was designed to provide: LAC
-coverage remains valid marginally, but can be uneven across difficulty
-levels when probabilities are miscalibrated.
+true class as the nonconformity score. It aims for the smallest sets on
+average, where APS aims for coverage that is even across easy and hard cases.
+Both keep marginal coverage when the probabilities are wrong.
 
 \section{Beyond marginal coverage}\label{beyond-marginal-coverage}
 
 Marginal coverage is an average over the test distribution. Coverage can be
-meaningfully worse within a subgroup or under a mild distribution shift.
+worse within a subgroup, or when the distribution shifts.
 \CRANpkg{predictset} exposes three methods for these cases.
 
 \subsection{Mondrian conformal prediction}\label{mondrian-conformal-prediction}
@@ -270,19 +273,19 @@ meaningfully worse within a subgroup or under a mild distribution shift.
 (classification) compute a separate calibration quantile per group, so
 each subgroup receives its own coverage guarantee.
 
-Figure \ref{fig:mond} shows the benefit on a two-group heteroscedastic
-regression problem where the high-noise group has four times the conditional
-variance of the low-noise group. Split conformal hits marginal coverage
-at the cost of over-covering the low-noise group and under-covering the
-high-noise group; Mondrian hits both group-level targets.
+Figure \ref{fig:mond} shows the benefit in a regression where the noise in one
+group has four times the standard deviation of the noise in the other. Over 200
+data sets split conformal covered 80 per cent of the
+high-noise group and 100 per cent of the low-noise group.
+Mondrian covered 90 per cent of each.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A grouped bar chart with two groups on the horizontal axis (low noise and high noise) and two bars per group (split conformal in orange and Mondrian in blue). A horizontal dashed line at 0.90 marks target coverage. For the low-noise group, split conformal over-covers and sits well above the dashed line; Mondrian sits on the dashed line. For the high-noise group, split conformal falls below the dashed line while Mondrian again sits on it, showing that Mondrian delivers the target within each subgroup.},]{figures/fig4_mondrian} 
+{\centering \includegraphics[width=1\linewidth,alt={Bar chart with two groups, high noise and low noise, and two bars in each. Split conformal covers 0.80 of the high-noise group and 1.00 of the low-noise group. Mondrian covers 0.90 of both, on the dashed line.},]{figures/fig4_mondrian} 
 
 }
 
-\caption{Group-conditional empirical coverage on a two-group heteroscedastic regression task, target 0.90. Training set 1200 points, test set 400 points, conditional standard deviation 3 for the high-noise group and 0.75 for the low-noise group. Dashed line marks target coverage. Split conformal (orange) achieves marginal coverage by under-covering the high-noise group. Mondrian (blue) computes calibration quantiles per group and delivers the target within each subgroup.}\label{fig:mond}
+\caption{Mean coverage by group over 200 simulated data sets, target 0.90 (dashed line). Each has 1,200 training and 400 test points. The noise has standard deviation 3 in the high-noise group and 0.75 in the low-noise group.}\label{fig:mond}
 \end{figure}
 
 \subsection{Weighted conformal for covariate shift}\label{weighted-conformal-for-covariate-shift}
@@ -291,17 +294,24 @@ high-noise group; Mondrian hits both group-level targets.
 \citet{tibshirani2019conformal}. When the test covariate distribution differs from
 the training distribution, and the likelihood ratio between the two is known
 or estimable, weighted conformal uses importance-weighted calibration
-residuals rather than the unweighted empirical quantile. Figure
-\ref{fig:weighted} demonstrates the correction under a shift of the training
-mean from zero to 1.5.
+residuals rather than the unweighted empirical quantile. The guarantee needs the
+true ratio, up to a constant, over every covariate that shifts.
+
+In Figure \ref{fig:weighted} the covariate has mean zero in training and 1.5 in
+the test data. Split conformal covers 80 per cent and
+the weighted method 92 per cent. The correction
+has a cost. The weighted intervals are wider, with a median width of
+3.4 against 2.5, and
+6 per cent of test points lie so far from the training
+data that no finite interval has the guarantee. They get the whole line.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A bar chart with two bars. The first bar, for standard split conformal under covariate shift, falls well below the 0.90 target, around 0.78. The second bar, for weighted conformal using likelihood-ratio weights, sits very close to 0.90. A dashed horizontal line marks the 0.90 target for reference.},]{figures/fig5_weighted} 
+{\centering \includegraphics[width=1\linewidth,alt={Bar chart with two bars. Split conformal covers 0.80 of the shifted test data, below the dashed line at 0.90. Weighted conformal covers 0.92, just above it.},]{figures/fig5_weighted} 
 
 }
 
-\caption{Empirical coverage on a shifted test set at target 0.90. Training covariates standard normal; test covariates normal with mean 1.5. Outcome is a linear signal with heteroscedastic noise. Under this covariate shift, standard split conformal loses coverage by more than ten percentage points; weighted conformal using the exact likelihood-ratio weights recovers close to target coverage.}\label{fig:weighted}
+\caption{Mean coverage over 200 simulated data sets when the covariate shifts, target 0.90 (dashed line). Training covariates are standard normal and test covariates normal with mean 1.5. The outcome is linear with noise that grows away from zero. The weights are the exact likelihood ratio.}\label{fig:weighted}
 \end{figure}
 
 \subsection{Adaptive conformal inference}\label{adaptive-conformal-inference}
@@ -311,8 +321,8 @@ mean from zero to 1.5.
 updated according to
 \(\alpha_{t+1} = \alpha_t + \gamma(\alpha - \mathrm{err}_t)\),
 where \(\mathrm{err}_t\) is the indicator that \(Y_t\) fell outside the current
-interval. The procedure targets the long-run coverage \(1-\alpha\) regardless
-of stationarity. It is the only R implementation of ACI on CRAN.
+interval. Average coverage over a long run approaches \(1-\alpha\) whether or not
+the series is stationary. There is no guarantee for any one step.
 
 \section{Diagnostics}\label{diagnostics}
 
@@ -321,18 +331,16 @@ is reported by \code{interval\_width()} and \code{set\_size()}.
 Two conditional-coverage diagnostics are exposed via
 \code{coverage\_by\_group()} (per-group coverage) and
 \code{coverage\_by\_bin()} (coverage within prediction-magnitude
-bins). Both are the primary tools for detecting conditional-coverage
-failures that marginal coverage cannot reveal.
+bins). Both can show failures that marginal coverage hides.
 
 Conformal p-values, usable for outlier detection, are produced by
-\code{conformal\_pvalue()}. Pairwise method benchmarks against a
-common dataset are produced by \code{conformal\_compare()}, which
-returns a data frame with coverage, mean width, median width, and
-wall-clock time per method.
+\code{conformal\_pvalue()}. To compare split conformal, CV+, and the jackknife
+methods on the same data, \code{conformal\_compare()} returns the coverage, mean
+and median width, and run time of each.
 
-\section{Replication}\label{replication}
+\section{Using the package}\label{using-the-package}
 
-The canonical workflow is three lines of code:
+The usual workflow is three lines of code:
 
 \begin{verbatim}
 result <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
@@ -345,9 +353,9 @@ calibration, computes absolute residuals, extracts the
 \(\lceil(n_{\text{cal}}+1)(1-\alpha)\rceil\)-th order statistic, and attaches
 it to the returned object. Line two evaluates coverage on held-out
 outcomes. Line three scores new data using the cached model and quantile.
-No refitting is needed after line one. The same three-line pattern holds
-for every method in the package, regression and classification alike, once
-\code{conformal\_split()} is swapped for the desired method.
+No refitting is needed after line one. CV+, Jackknife+, and the classification
+methods are called in the same way. Mondrian methods also need the group of each
+case, the weighted method its weights, and CQR its two models.
 
 \section{A case study in fairness via group-conditional coverage}\label{a-case-study-in-fairness-via-group-conditional-coverage}
 
@@ -362,51 +370,49 @@ same rate.
 Mondrian conformal prediction solves the algorithmic side of this problem
 directly. Given a partition of the population into subgroups, it computes a
 calibration quantile per subgroup and guarantees coverage within each. The
-cost is sample efficiency: each subgroup needs enough calibration data for
-the empirical quantile to be stable, which rules out subgroups with fewer
-than roughly fifty observations.
+cost is sample efficiency: each subgroup is calibrated on its own data alone, so
+intervals and sets for small subgroups are wide, and below nine calibration
+cases at \(\alpha = 0.10\) they are unbounded.
 
-The worked example in Figure \ref{fig:mond} shows the effect on a
-stylised two-group problem. Figure \ref{fig:compas} demonstrates
-the same mechanism on a real dataset: the ProPublica COMPAS
-recidivism data \citep{angwin2016machine}, which records two-year
-recidivism outcomes for 6167 criminal defendants in Broward
-County, Florida, screened in 2013 and 2014. The dataset was
-released by \citet{angwin2016machine} and became the canonical benchmark
-in the algorithmic-fairness literature.
+Figure \ref{fig:compas} applies this to the ProPublica COMPAS data
+\citep{angwin2016machine}, which record whether defendants in Broward County, Florida,
+screened in 2013 and 2014, were charged with a new offence within two years. The
+file has 7,214 defendants, of whom 6,172
+remain after ProPublica's screening. The analysis uses the
+5,278 who are recorded as African-American or Caucasian, the
+two largest groups. The data are a standard benchmark in work on algorithmic
+fairness.
 
-A logistic classifier is fitted on age, sex, prior offence counts,
-and charge degree using half the data as training. The other half
-is split between calibration and test.
-\code{conformal\_aps()} produces marginal prediction sets at target
-coverage 0.90; \code{conformal\_mondrian\_class()} produces
-group-conditional prediction sets with race (African-American vs
-Caucasian) as the group variable.
-\code{coverage\_by\_group()} reports the realised coverage per
-group. Marginal APS lands at 0.910 for Caucasian defendants and
-0.917 for African-American defendants, close to the 0.90 target in
-both groups; Mondrian APS returns 0.912 and 0.891. On this dataset
-the two procedures are therefore near-indistinguishable in realised
-coverage, which is the expected outcome when the calibration
-distribution is similar across groups: the marginal quantile is
-already close to the quantile each group would receive on its own.
-The case for Mondrian here is not a correction to a visible failure
-but a guarantee that does not depend on that similarity holding.
-Marginal coverage is an average over groups, so it can mask
-offsetting over- and under-coverage whenever subgroups differ in
-difficulty or sample size, and nothing in the marginal guarantee
-rules that out. Users should audit the realised per-group coverage
-on their own data rather than assuming the balance seen here, since
-the finite-sample guarantee holds only within each subgroup
-conditional on the group assignment being fixed and exchangeable.
+A logistic classifier uses age, sex, counts of earlier offences, and the degree
+of the charge. Half of the defendants, chosen at random, train and calibrate it
+and the other half test it. The exercise is repeated for 200 random halves.
+\code{conformal\_lac()} finds one quantile for everyone, and
+\code{conformal\_mondrian\_class()} uses the same score with a quantile for each
+race.
+
+With one quantile, coverage is 88.5 per cent
+for Caucasian and 90.9 per cent for
+African-American defendants on average. With one for each group it is
+90.1 and
+90.0 per cent. The gap here is small,
+because the two groups have similar scores, and closing it moves the mean set
+size from 1.52 to
+1.58 classes for one group and from
+1.61 to 1.57 for
+the other. Figure \ref{fig:mond} shows how large the gap can be when the groups
+differ. The Mondrian guarantee does not depend on how alike they are.
+
+Equal coverage is one narrow property. It says nothing about whether the outcome
+is measured fairly, since a new charge reflects policing as well as conduct, or
+whether such a prediction should be used at all.
 
 \begin{figure}[H]
 
-{\centering \includegraphics[width=1\linewidth,alt={A grouped bar chart with two groups on the horizontal axis (Caucasian and African-American) and two bars per group (marginal APS and Mondrian APS). A horizontal dashed line at 0.90 marks target coverage. All four bars sit close to the dashed line: marginal APS at 0.910 and 0.917, Mondrian APS at 0.912 and 0.891. No bar departs from the target by more than about one percentage point.},]{figures/fig6_compas} 
+{\centering \includegraphics[width=1\linewidth,alt={Bar chart with two groups, Caucasian and African-American, and two bars in each. With one quantile for everyone, coverage is 0.885 and 0.909. With Mondrian, one per group, it is 0.901 and 0.900.},]{figures/fig6_compas} 
 
 }
 
-\caption{Empirical per-race coverage from marginal APS and Mondrian APS on COMPAS two-year recidivism, target 0.90. Data: ProPublica COMPAS dataset (6167 defendants after standard ProPublica screening). Caucasian and African-American subgroups shown. Dashed line at 0.90 marks target coverage. Marginal APS realises 0.910 (Caucasian) and 0.917 (African-American); Mondrian APS, which computes a separate calibration quantile per group, realises 0.912 and 0.891. Both procedures track the target closely on this dataset, because the calibration distributions of the two groups are similar; Mondrian secures per-group coverage by construction rather than by that similarity.}\label{fig:compas}
+\caption{Mean coverage by race over 200 random halves of the COMPAS data, target 0.90 (dashed line). Prediction sets for a new charge within two years, from a logistic model and the LAC score, with one conformal quantile for everyone and with one for each group.}\label{fig:compas}
 \end{figure}
 
 \section{Limitations}\label{limitations}
@@ -431,9 +437,8 @@ Five limitations apply.
   noticeably degrade model quality. Jackknife+ and CV+ avoid this at the
   cost of refitting the model \(n\) or \(K\) times.
 \item
-  APS, RAPS, and LAC require well-calibrated class probabilities from the
-  base model. Miscalibrated probabilities do not invalidate coverage, but
-  they can yield unnecessarily large sets.
+  APS, RAPS, and LAC work best with good class probabilities from the base
+  model. Poor ones do not invalidate coverage, but make sets larger.
 \item
   Weighted conformal requires either a known likelihood ratio or an
   estimator for it. In practice the estimator is often a density-ratio
@@ -443,17 +448,12 @@ Five limitations apply.
 
 \section{Conclusion}\label{conclusion}
 
-Conformal prediction offers a rare combination in predictive inference:
-finite-sample coverage guarantees, no distributional assumptions, and
-compatibility with any point-prediction model. \CRANpkg{predictset}
-brings that framework to R with eleven methods spanning regression,
-classification, sequential prediction, group-conditional coverage, and
-covariate shift. The same three-line interface carries across every method, so the
-cost of switching from split conformal to Jackknife+, Mondrian, or
-weighted conformal is a single function name. Planned additions include conformal procedures for dependent data
-beyond ACI, helpers for estimating likelihood-ratio weights under
-covariate shift, and tighter integration with \CRANpkg{tidymodels}
-workflows.
+Conformal prediction gives finite-sample coverage without distributional
+assumptions around any point-prediction model. \CRANpkg{predictset} brings ten of
+its methods to R, for regression, classification, sequential prediction, coverage
+within groups, and covariate shift, with one way of supplying a model. Planned
+additions are procedures for dependent data beyond ACI and helpers for estimating
+likelihood-ratio weights.
 
 \section*{Acknowledgements}\label{acknowledgements}
 \addcontentsline{toc}{section}{Acknowledgements}

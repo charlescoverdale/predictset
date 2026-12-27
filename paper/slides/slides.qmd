@@ -3,7 +3,7 @@ title: "predictset"
 subtitle: "Conformal prediction and uncertainty quantification in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-04-01"
+date: "2026-12-27"
 date-format: "MMMM YYYY"
 format:
   beamer:
@@ -30,14 +30,14 @@ format:
 \begin{center}
 \Large\bfseries\color{econblue}
 How do we attach finite-sample, distribution-free\\[0.1em]
-coverage guarantees to any fitted model in R?
+coverage guarantees to any model in R?
 \end{center}
 
 \vspace{1em}
 
 \begin{center}
 \normalsize\itshape
-Eleven methods, one model-agnostic interface, any learner from \texttt{lm} to \texttt{xgboost}.
+Ten methods, one way of supplying a model, any learner from \texttt{lm} to \texttt{xgboost}.
 \end{center}
 
 ::: notes
@@ -66,35 +66,33 @@ one way to state it. 60 seconds.
 
 - **`probably`** (tidymodels): regression only, no classification, no Jackknife+\footnote{\scriptsize Kuhn, Vaughan \& Ruiz (2025), \textit{probably: Tools for Post-Processing Predicted Values}, R package v1.2.0.}
 - **`conformalInference`** (GitHub only): research code, not on CRAN, last changed in 2022
-- **`conformalClassification`**: classification only, archived from CRAN in May 2026
-- **Bespoke scripts**: most practitioners roll their own, with no shared test harness
+- **`conformalClassification`**: Mondrian classification, archived from CRAN in May 2026
+- **`conformalForecast`**: adaptive conformal inference for multistep forecasts
 
 \vspace{0.5em}
 
-The gap: **no single CRAN package covers the standard conformal workflow end to end**.
+We found no CRAN package that covers regression, classification, and coverage within groups together (December 2026).
 
 ::: notes
-Respect existing packages. probably covers a narrow slice well; the
-research code is stale. predictset fills the vacuum for classification
-and the conditional-coverage variants. 45 seconds.
+Respect existing packages. probably covers regression in tidymodels well;
+conformalForecast covers time series. 45 seconds.
 :::
 
 
 
 ## What predictset offers
 
-1. **Coverage**: 11 methods spanning split, CV+, Jackknife+, CQR, APS, RAPS, LAC, Mondrian, weighted, ACI, conformal p-values
-2. **Interface**: every method takes a formula, a fitted model, or a user-defined train/predict pair; same three-line call across regression and classification
-3. **Provenance**: pure R, no compiled code, four runtime imports, 318 tests, CRAN since March 2026
+1. **Methods**: split, CV+, Jackknife+, CQR, APS, RAPS, LAC, Mondrian, weighted, ACI
+2. **Models**: a formula, a fitted model, or your own pair of training and prediction functions
+3. **Checks**: every method is tested against a second version written from its paper
 
 \vspace{0.5em}
 
 Methods follow Angelopoulos and Bates (2023) and the primary sources cited per function\footnote{\scriptsize Angelopoulos \& Bates (2023), \textit{Conformal Prediction: A Gentle Introduction}, Foundations and Trends in Machine Learning 16(4).}.
 
 ::: notes
-Three bullets, three selling points. Emphasise the unified interface:
-switching from split conformal to Mondrian is a one-word change. CRAN
-presence signals maturity. 45 seconds.
+Three bullets. CQR takes two models and ACI takes none; the rest share one way
+of supplying a model. On CRAN since March 2026. 45 seconds.
 :::
 
 
@@ -108,12 +106,13 @@ presence signals maturity. 45 seconds.
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape Split conformal gives constant-width bands; normalised scores scale with local variance.}
+{\footnotesize\itshape Split conformal gives a band of constant width. Normalised scores make the width follow the noise.}
 ```
 
 ::: notes
 First family. Regression intervals. Absolute-residual split gives
-constant width; normalised and CQR adapt to local variance. 25 seconds.
+constant width; normalised and CQR follow the noise. The model is a straight
+line and still covers. 25 seconds.
 :::
 
 
@@ -126,7 +125,7 @@ constant width; normalised and CQR adapt to local variance. 25 seconds.
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape APS set size grows with per-instance uncertainty while holding marginal coverage at the target.}
+{\footnotesize\itshape Sets hold one class where the model is sure and nearly two where it is not. Overall coverage is still at the target.}
 ```
 
 ::: notes
@@ -144,16 +143,16 @@ expand on hard examples and contract on easy ones. 25 seconds.
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape Mondrian calibrates a separate quantile per group, recovering the target within each subgroup.}
+{\footnotesize\itshape Averages over 200 simulated data sets. One quantile leaves the noisy group at 80 per cent; one for each group covers both at 90.}
 ```
 
 ::: notes
-Third family. Group-conditional. The fairness workhorse: equalised
-coverage across protected groups, regression or classification. 25 seconds.
+Third family. This is the case for Mondrian. The overall coverage of split
+conformal is 90 per cent here too, and hides both errors. 40 seconds.
 :::
 
 
-## Weighted conformal and adaptive (ACI)
+## Weighted conformal: when the test data shift
 
 ```{=latex}
 \begin{center}
@@ -162,12 +161,13 @@ coverage across protected groups, regression or classification. 25 seconds.
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape Weighted reweights scores by a density ratio for covariate shift; ACI updates target level online under drift.}
+{\footnotesize\itshape Covariate mean 0 in training and 1.5 in the test data, 200 data sets. About 6 per cent of test points get unbounded intervals: the training data cannot support them.}
 ```
 
 ::: notes
-Fourth family. Distribution-shift tooling. Weighted conformal for known
-likelihood ratios; ACI for online adaptation under drift. 25 seconds.
+Fourth family. Weighted conformal needs the likelihood ratio, which has to be
+known or estimated. For data that arrive in order, ACI adjusts the target as it
+goes. 25 seconds.
 :::
 
 
@@ -209,46 +209,47 @@ Function families:
 - **Regression**: `conformal_split`, `conformal_cv`, `conformal_jackknife`, `conformal_cqr`
 - **Classification**: `conformal_aps`, `conformal_raps`, `conformal_lac`
 - **Conditional / adaptive**: `conformal_mondrian`, `conformal_mondrian_class`, `conformal_weighted`, `conformal_aci`
-- **Diagnostics**: `coverage`, `coverage_by_group`, `coverage_by_bin`, `interval_width`, `set_size`, `conformal_compare`
+- **Diagnostics**: `coverage`, `coverage_by_group`, `coverage_by_bin`, `interval_width`, `set_size`, `conformal_pvalue`, `conformal_compare`
 
-Deps: `cli`, `grDevices`, `graphics`, `stats`. R $\geq$ 4.1.0.
+Imports `cli` and `rlang` beyond base R. R $\geq$ 4.1.0.
 
 :::
 ::: {.column width="40%"}
 
-\begin{block}{Three-tier model interface}
-Every method accepts:
-
-1. A formula \texttt{y \~{} .}
-2. A fitted \texttt{lm}, \texttt{glm}, \texttt{ranger}
-3. A \texttt{make\_model()} wrapper for \texttt{xgboost}, custom learners
+\begin{block}{Three ways to give a model}
+A formula: \texttt{y \~{} .}\\[0.4em]
+A fitted \texttt{lm}, \texttt{glm}, or \texttt{ranger}\\[0.4em]
+\texttt{make\_model()} for anything else, such as \texttt{xgboost}
 \end{block}
 
 :::
 :::
 
 ::: notes
-Two columns. Left lists the 22 exported functions grouped by family.
-Right highlights the model interface in the blue block. The three-tier
-design is the pitch: no dispatch adaptors, no subclassing. 45 seconds.
+Two columns. Left lists the functions by family. Right shows how to give a
+model. A fitted model is a template: it is fitted again on the training half,
+with the same settings. 45 seconds.
 :::
 
 
 
-## Minimal working example
+## A working example
 
 ```r
 library(predictset)
 
-# Fit, calibrate, predict: any model, any method, three lines
-fit  <- conformal_split(y ~ ., data = train,
-                        x_new = x_test, alpha = 0.10)
-cov  <- coverage(fit, y_test)
-new  <- predict(fit, newdata = future_data)
+set.seed(42)
+x <- matrix(rnorm(500 * 3), ncol = 3)
+y <- 2 * x[, 1] + rnorm(500)
+x_test <- matrix(rnorm(200 * 3), ncol = 3)
+y_test <- 2 * x_test[, 1] + rnorm(200)
 
-# Swap method: same call, change one word
-fit2 <- conformal_jackknife(y ~ ., data = train,
-                            x_new = x_test, alpha = 0.10)
+fit <- conformal_split(x, y, model = y ~ ., x_new = x_test)
+coverage(fit, y_test)
+predict(fit, newdata = x_test[1:3, ])
+
+# Another method, the same call
+fit2 <- conformal_jackknife(x, y, model = y ~ ., x_new = x_test)
 ```
 
 \footnotesize
@@ -256,30 +257,29 @@ The conformal object caches the fitted model and calibration quantile,
 so new data is scored without refitting.
 
 ::: notes
-Live-read the code. The value is the symmetry: changing from split to
-Jackknife+ means replacing one function name. No new arguments, no
-separate wrapper. 60 seconds.
+The call is the same for split, CV+, Jackknife+, and the classification methods.
+Mondrian also needs groups, weighted needs weights, and CQR needs two models.
+60 seconds.
 :::
 
 
 
 ## Case study: fairness via group-conditional coverage
 
-**Data.** ProPublica COMPAS recidivism dataset, 6167 defendants in Broward County, Florida, screened 2013-14\footnote{\scriptsize Angwin et al.\ (2016), \textit{Machine Bias}, ProPublica.}.
+**Data.** ProPublica's COMPAS file for Broward County, Florida: 5,278 defendants recorded as African-American or Caucasian, screened in 2013 and 2014\footnote{\scriptsize Angwin et al.\ (2016), \textit{Machine Bias}, ProPublica. 7,214 in the file, 6,172 after ProPublica's screening.}.
 
-**Question.** *Can conformal prediction deliver equalised per-group coverage where a marginal guarantee cannot?*
+**Question.** *Does a 90 per cent guarantee hold for each group, or only on average?*
 
-**Why this case.** Canonical benchmark in algorithmic-fairness literature. A 90 per cent marginal guarantee is consistent with 99 per cent coverage on one subgroup and 60 per cent on another. Romano et al. (2020) propose covering every group at the same rate.
+**Method.** Prediction sets for a new charge within two years, from a logistic model. Half the defendants train and calibrate it, half test it, 200 times over. Romano et al. (2020) propose covering every group at the same rate.
 
 ::: notes
-Setup only. No results on this slide. Point forward: hero figure
-is next. Name the data source, the target, and why Mondrian is the
-right tool. 45 seconds.
+Setup only. A 90 per cent average could be 99 per cent for one group and 60 for
+another. 45 seconds.
 :::
 
 
 
-## COMPAS: Mondrian APS equalises per-race coverage
+## COMPAS: a small gap, closed by one quantile per group
 
 ```{=latex}
 \begin{center}
@@ -288,20 +288,19 @@ right tool. 45 seconds.
 
 \vspace{-0.4em}
 
-{\footnotesize\itshape Per-race coverage on COMPAS two-year recidivism at target $1 - \alpha = 0.90$. Marginal APS over-covers both subgroups; Mondrian APS tracks the target per group.}
+{\footnotesize\itshape Mean coverage over 200 random halves, target 0.90. Both methods use the same score. Equal coverage says nothing about whether the outcome is measured fairly.}
 ```
 
 ::: notes
-The money slide. Ninety seconds. Walk the audience through the two
-panels: marginal APS hits the marginal guarantee by over-covering in
-both groups; Mondrian APS recovers the per-group target with smaller
-sets. This is the single most important fairness property conformal
-prediction delivers. Pause before moving on.
+Ninety seconds. With one quantile for everyone, coverage is 88.5 and 90.9 per
+cent. With one for each group it is 90 in both. The gap is small because the
+groups have similar scores. The simulated example earlier shows how large it can
+be when they differ. Do not oversell this one.
 :::
 
 
 
-## CV+ and Jackknife+ recover width without losing coverage
+## CV+ and Jackknife+ help most in small samples
 
 ```{=latex}
 \begin{center}
@@ -310,33 +309,30 @@ prediction delivers. Pause before moving on.
 
 \vspace{-0.5em}
 
-{\footnotesize\itshape Mean interval width at target coverage $0.90$. CV+ and Jackknife+ reclaim roughly 9 per cent of the width that split conformal sacrifices by halving the training data.}
+{\footnotesize\itshape 200 simulated data sets. CV+ intervals are 7 per cent narrower on average with 60 training rows and 0.8 per cent narrower with 500. All three methods cover 90 per cent.}
 ```
 
 ::: notes
-One operational example of the efficiency frontier. Split conformal is
-fast but inefficient on small samples. CV+ and Jackknife+ pay model
-fits for width. The package prints per-method wall-clock time via
-\texttt{conformal\_compare()} so users can make the trade-off
-explicitly. 60 seconds.
+Split conformal trains on half the data, which matters when there is little.
+Look at the spread: on a single data set either method can win, so never choose
+from one. 60 seconds.
 :::
 
 
-## What predictset does not yet do
+## What predictset does not do
 
 - **No parametric or Bayesian intervals**: use `rstanarm`, `brms`, or base `predict()` for those
-- **Time-series dependence**: only ACI is implemented; full sequential-data conformal methods are pending
+- **Time-series dependence**: only ACI is implemented
 - **Weighted conformal requires user-supplied weights**: no bundled density-ratio estimator
-- **Classification set size depends on base calibration**: miscalibrated probabilities yield larger sets
+- **Set size depends on the model**: poor class probabilities keep coverage but give larger sets
 
 \vspace{0.5em}
 
-**v0.4.0 roadmap**: conformal procedures for dependent data beyond ACI, likelihood-ratio estimators for weighted conformal, tighter `tidymodels` integration.
+**Planned**: methods for dependent data beyond ACI, and help with estimating likelihood ratios.
 
 ::: notes
-Honest limitations. Name each one. Frame v0.4.0 as a commitment, not a
-vague plan. Users who want Bayesian intervals are already well served
-elsewhere; predictset is deliberately not that package. 45 seconds.
+Name each one. Users who want Bayesian intervals are already well served
+elsewhere. 45 seconds.
 :::
 
 
@@ -350,11 +346,10 @@ elsewhere; predictset is deliberately not that package. 45 seconds.
 {\large\bfseries Charles Coverdale\par}
 \vspace{0.5em}
 \texttt{charles.f.coverdale@gmail.com}\\
-\texttt{github.com/charlescoverdale/predictset}\\
-\texttt{charlescoverdale.github.io/publications}
+\texttt{github.com/charlescoverdale/predictset}
 \vspace{0.9em}
 
-\textbf{Acknowledgements.} COMPAS data: ProPublica (public release). Thanks to the conformal-prediction community, in particular the work of Vovk, Lei, Romano, Barber, Candes, Angelopoulos, and Tibshirani, CRAN maintainers, and reviewers of \emph{predictset} v0.3.0.
+\textbf{Acknowledgements.} COMPAS data: ProPublica (public release). Thanks to the authors of the methods, and to the CRAN maintainers.
 ```
 
 :::
@@ -372,7 +367,7 @@ elsewhere; predictset is deliberately not that package. 45 seconds.
 :::
 
 ::: notes
-Close cleanly. Name, email, GitHub, publications. Point at the QR
+Close cleanly. Name, email, GitHub. Point at the QR
 code. Acknowledge the conformal-prediction community. Open for
 questions.
 :::
