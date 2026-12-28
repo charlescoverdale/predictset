@@ -162,6 +162,8 @@ the diagnostics.
   from running their code. The covariate shift example had shifted three
   predictors and weighted for one.
 
+* Every paper cited in the help pages has a DOI or a link.
+
 ## Corrected claims about sources
 
 * DESCRIPTION promised a finite-sample guarantee for every method. Adaptive

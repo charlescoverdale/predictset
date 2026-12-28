@@ -63,8 +63,8 @@ calibration scores to account for this shift.
 \details{
 Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
 define the weighted conformal quantile using the test-point weight
-\eqn{w(X_{n+1})}, which is known at test time. Each test point therefore receives a different quantile, and
-that per-point adaptation is the mechanism by which the method corrects for
+\eqn{w(X_{n+1})}, which is known at test time. Each test point therefore
+receives a different quantile, and that per-point adaptation is the mechanism by which the method corrects for
 covariate shift. Supply \code{weights_new} to obtain it.
 
 The coverage guarantee holds when the weights are proportional to the true
@@ -105,6 +105,7 @@ print(result)
 Tibshirani, R.J., Barber, R.F., Candes, E.J. and Ramdas, A. (2019).
 Conformal prediction under covariate shift.
 \emph{Advances in Neural Information Processing Systems}, 32.
+\doi{10.48550/arXiv.1904.06019}
 
 Barber, R.F., Candes, E.J., Ramdas, A. and Tibshirani, R.J. (2023).
 Conformal prediction beyond exchangeability.

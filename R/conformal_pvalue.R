@@ -101,10 +101,12 @@ conformal_pvalue <- function(scores, new_scores) {
 #' Gibbs, I. and Candes, E. (2021).
 #' Adaptive conformal inference under distribution shift.
 #' *Advances in Neural Information Processing Systems*, 34.
+#' \doi{10.48550/arXiv.2106.00170}
 #'
 #' Gibbs, I. and Candes, E.J. (2024).
 #' Conformal inference for online prediction with arbitrary distribution
 #' shifts. *Journal of Machine Learning Research*, 25(162), 1-36.
+#' <https://www.jmlr.org/papers/v25/22-1218.html>
 #'
 #' @examples
 #' set.seed(42)

@@ -50,7 +50,8 @@
 #' @references
 #' Barber, R.F., Candes, E.J., Ramdas, A. and Tibshirani, R.J. (2021).
 #' Predictive inference with the jackknife+.
-#' *Annals of Statistics*, 49(1), 486--507.
+#' *Annals of Statistics*, 49(1), 486-507.
+#' \doi{10.1214/20-AOS1965}
 #'
 #' @examples
 #' set.seed(42)

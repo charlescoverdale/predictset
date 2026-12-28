@@ -71,6 +71,7 @@ print(result)
 \references{
 Vovk, V., Gammerman, A. and Shafer, G. (2005).
 \emph{Algorithmic Learning in a Random World}. Springer.
+\doi{10.1007/b106715}
 }
 \seealso{
 Other regression methods:
