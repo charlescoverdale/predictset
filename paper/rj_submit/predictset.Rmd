@@ -86,7 +86,9 @@ together: ten methods with one way of supplying a model, which can be a formula,
 a fitted model of several standard classes, or a pair of user-defined training
 and prediction functions. Outside base R it imports \CRANpkg{cli} and
 \CRANpkg{rlang}. Functions for marginal, group-conditional, and binned coverage
-are included.
+are included. This paper describes the development version,
+`r readLines("data/version.txt")`. Version 0.4.0 on CRAN has faults that change some
+results, which the package's change log lists.
 
 # Background
 
@@ -385,8 +387,8 @@ Mondrian conformal prediction solves the algorithmic side of this problem
 directly. Given a partition of the population into subgroups, it computes a
 calibration quantile per subgroup and guarantees coverage within each. The
 cost is sample efficiency: each subgroup is calibrated on its own data alone, so
-intervals and sets for small subgroups are wide, and below nine calibration
-cases at $\alpha = 0.10$ they are unbounded.
+intervals and sets for small subgroups are wide. Below nine calibration cases at
+$\alpha = 0.10$ an interval is the whole line and a set holds every class.
 
 Figure \@ref(fig:compas) applies this to the ProPublica COMPAS data
 [@angwin2016machine], which record whether defendants in Broward County, Florida,

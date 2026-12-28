@@ -122,6 +122,14 @@ by_group <- conformal_mondrian(x, y, model = y ~ ., x_new = x_new,
 coverage_by_group(by_group, y_new, groups_new)
 ```
 
+```{r, include = FALSE}
+one_sample <- coverage_by_group(by_group, y_new, groups_new)
+one_sample <- setNames(round(100 * one_sample$coverage), one_sample$group)
+stopifnot(one_sample[["high"]] < 90, one_sample[["low"]] > 90)
+```
+
+This is one sample, so the noisy group comes out a little below 90%, at `r one_sample[["high"]]`%, and the other a little above, at `r one_sample[["low"]]`%. Over many samples each averages at least 90%.
+
 Each group needs enough calibration cases of its own: at least 9 at `alpha = 0.10`. Below that its intervals are unbounded, with a warning.
 
 ## Checking the result

@@ -435,3 +435,5 @@ ggsave(file.path(fig_dir, "fig6_compas.pdf"),
 
 dir.create("paper/rj_submit/data", showWarnings = FALSE)
 write.csv(results, "paper/rj_submit/data/results.csv", row.names = FALSE)
+# The version the paper describes
+writeLines(as.character(packageVersion("predictset")), "paper/rj_submit/data/version.txt")

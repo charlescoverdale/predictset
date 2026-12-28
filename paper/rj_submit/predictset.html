@@ -147,16 +147,16 @@ margin-left: 2em;
   
   <meta name="citation_reference" content="citation_title=Algorithmic learning in a random world;citation_publisher=Springer;citation_doi=10.1007/b106715;citation_author=Vladimir Vovk;citation_author=Alexander Gammerman;citation_author=Glenn Shafer" />
   <meta name="citation_reference" content="citation_title=Distribution-free predictive inference for regression;citation_volume=113;citation_doi=10.1080/01621459.2017.1307116;citation_author=Jing Lei;citation_author=Max G’Sell;citation_author=Alessandro Rinaldo;citation_author=Ryan J. Tibshirani;citation_author=Larry Wasserman" />
-  <meta name="citation_reference" content="citation_title=Predictive inference with the jackknife+;citation_volume=49;citation_doi=10.1214/20-AOS1965;citation_author=Rina Foygel Barber;citation_author=Emmanuel J. Candes;citation_author=Aaditya Ramdas;citation_author=Ryan J. Tibshirani" />
-  <meta name="citation_reference" content="citation_title=Conformalized quantile regression;citation_volume=32;citation_doi=10.48550/arXiv.1905.03222;citation_author=Yaniv Romano;citation_author=Evan Patterson;citation_author=Emmanuel J. Candes" />
-  <meta name="citation_reference" content="citation_title=Classification with valid and adaptive coverage;citation_volume=33;citation_doi=10.48550/arXiv.2006.02544;citation_author=Yaniv Romano;citation_author=Matteo Sesia;citation_author=Emmanuel J. Candes" />
+  <meta name="citation_reference" content="citation_title=Predictive inference with the Jackknife+;citation_volume=49;citation_doi=10.1214/20-AOS1965;citation_author=Rina Foygel Barber;citation_author=Emmanuel J. Candès;citation_author=Aaditya Ramdas;citation_author=Ryan J. Tibshirani" />
+  <meta name="citation_reference" content="citation_title=Conformalized quantile regression;citation_volume=32;citation_doi=10.48550/arXiv.1905.03222;citation_author=Yaniv Romano;citation_author=Evan Patterson;citation_author=Emmanuel J. Candès" />
+  <meta name="citation_reference" content="citation_title=Classification with valid and adaptive coverage;citation_volume=33;citation_doi=10.48550/arXiv.2006.02544;citation_author=Yaniv Romano;citation_author=Matteo Sesia;citation_author=Emmanuel J. Candès" />
   <meta name="citation_reference" content="citation_title=Uncertainty sets for image classifiers using conformal prediction;citation_doi=10.48550/arXiv.2009.14193;citation_author=Anastasios N. Angelopoulos;citation_author=Stephen Bates;citation_author=Jitendra Malik;citation_author=Michael I. Jordan" />
   <meta name="citation_reference" content="citation_title=Least ambiguous set-valued classifiers with bounded error levels;citation_volume=114;citation_doi=10.1080/01621459.2017.1395341;citation_author=Mauricio Sadinle;citation_author=Jing Lei;citation_author=Larry Wasserman" />
-  <meta name="citation_reference" content="citation_title=Conformal prediction under covariate shift;citation_volume=32;citation_doi=10.48550/arXiv.1904.06019;citation_author=Ryan J. Tibshirani;citation_author=Rina Foygel Barber;citation_author=Emmanuel J. Candes;citation_author=Aaditya Ramdas" />
-  <meta name="citation_reference" content="citation_title=Adaptive conformal inference under distribution shift;citation_volume=34;citation_doi=10.48550/arXiv.2106.00170;citation_author=Isaac Gibbs;citation_author=Emmanuel J. Candes" />
-  <meta name="citation_reference" content="citation_title=Machine bias: There’s software used across the country to predict future criminals. And it’s biased against blacks;citation_publisher=ProPublica;citation_author=Julia Angwin;citation_author=Jeff Larson;citation_author=Surya Mattu;citation_author=Lauren Kirchner" />
-  <meta name="citation_reference" content="citation_title=With malice toward none: Assessing uncertainty via equalized coverage;citation_volume=2;citation_doi=10.1162/99608f92.03f00592;citation_author=Yaniv Romano;citation_author=Rina Foygel Barber;citation_author=Chiara Sabatti;citation_author=Emmanuel J. Candes" />
-  <meta name="citation_reference" content="citation_title=A gentle introduction to conformal prediction and distribution-free uncertainty quantification;citation_volume=16;citation_doi=10.1561/2200000101;citation_author=Anastasios N. Angelopoulos;citation_author=Stephen Bates" />
+  <meta name="citation_reference" content="citation_title=Conformal prediction under covariate shift;citation_volume=32;citation_doi=10.48550/arXiv.1904.06019;citation_author=Ryan J. Tibshirani;citation_author=Rina Foygel Barber;citation_author=Emmanuel J. Candès;citation_author=Aaditya Ramdas" />
+  <meta name="citation_reference" content="citation_title=Adaptive conformal inference under distribution shift;citation_volume=34;citation_doi=10.48550/arXiv.2106.00170;citation_author=Isaac Gibbs;citation_author=Emmanuel J. Candès" />
+  <meta name="citation_reference" content="citation_title=Machine bias: There’s software used across the country to predict future criminals. And it’s biased against Blacks;citation_publisher=ProPublica;citation_author=Julia Angwin;citation_author=Jeff Larson;citation_author=Surya Mattu;citation_author=Lauren Kirchner" />
+  <meta name="citation_reference" content="citation_title=With malice toward none: Assessing uncertainty via equalized coverage;citation_volume=2;citation_doi=10.1162/99608f92.03f00592;citation_author=Yaniv Romano;citation_author=Rina Foygel Barber;citation_author=Chiara Sabatti;citation_author=Emmanuel J. Candès" />
+  <meta name="citation_reference" content="citation_title=Conformal prediction: A gentle introduction;citation_volume=16;citation_doi=10.1561/2200000101;citation_author=Anastasios N. Angelopoulos;citation_author=Stephen Bates" />
   <!--radix_placeholder_rmarkdown_metadata-->
 
   <script type="text/json" id="radix-rmarkdown-metadata">
@@ -2628,7 +2628,9 @@ together: ten methods with one way of supplying a model, which can be a formula,
 a fitted model of several standard classes, or a pair of user-defined training
 and prediction functions. Outside base R it imports <a href="https://cran.r-project.org/package=cli">cli</a> and
 <a href="https://cran.r-project.org/package=rlang">rlang</a>. Functions for marginal, group-conditional, and binned coverage
-are included.</p>
+are included. This paper describes the development version,
+0.4.0.9000. Version 0.4.0 on CRAN has faults that change some
+results, which the package’s change log lists.</p>
 <h2 data-number="2" id="background"><span class="header-section-number">2</span> Background</h2>
 <p>A conformal method takes a trained point-prediction model and a held-out
 calibration set, produces a nonconformity score per calibration point, and
@@ -2668,7 +2670,7 @@ reweighting, allowing a known covariate shift between calibration and test
 distributions <span class="citation" data-cites="tibshirani2019conformal">(<a href="#ref-tibshirani2019conformal" role="doc-biblioref">Tibshirani et al. 2019</a>)</span>. Adaptive conformal inference (ACI)
 adjusts the miscoverage target online based on observed coverage, maintaining
 long-run target coverage even under sequential distribution drift
-<span class="citation" data-cites="gibbs2021adaptive">(<a href="#ref-gibbs2021adaptive" role="doc-biblioref">Gibbs and Candes 2021</a>)</span>. For a unified exposition see
+<span class="citation" data-cites="gibbs2021adaptive">(<a href="#ref-gibbs2021adaptive" role="doc-biblioref">Gibbs and Candès 2021</a>)</span>. For a unified exposition see
 <span class="citation" data-cites="angelopoulos2023gentle">Angelopoulos and Bates (<a href="#ref-angelopoulos2023gentle" role="doc-biblioref">2023</a>)</span>.</p>
 <h2 data-number="3" id="package-design"><span class="header-section-number">3</span> Package design</h2>
 <h3 data-number="3.1" id="architecture-and-dependencies"><span class="header-section-number">3.1</span> Architecture and dependencies</h3>
@@ -2880,7 +2882,7 @@ Figure 5: Mean coverage over 200 simulated data sets when the covariate shifts, 
 </div>
 <h3 data-number="6.3" id="adaptive-conformal-inference"><span class="header-section-number">6.3</span> Adaptive conformal inference</h3>
 <p> implements the online procedure of
-<span class="citation" data-cites="gibbs2021adaptive">Gibbs and Candes (<a href="#ref-gibbs2021adaptive" role="doc-biblioref">2021</a>)</span>. At each time step, the miscoverage target <span class="math inline">\(\alpha_t\)</span> is
+<span class="citation" data-cites="gibbs2021adaptive">Gibbs and Candès (<a href="#ref-gibbs2021adaptive" role="doc-biblioref">2021</a>)</span>. At each time step, the miscoverage target <span class="math inline">\(\alpha_t\)</span> is
 updated according to
 <span class="math inline">\(\alpha_{t+1} = \alpha_t + \gamma(\alpha - \mathrm{err}_t)\)</span>,
 where <span class="math inline">\(\mathrm{err}_t\)</span> is the indicator that <span class="math inline">\(Y_t\)</span> fell outside the current
@@ -2922,8 +2924,8 @@ same rate.</p>
 directly. Given a partition of the population into subgroups, it computes a
 calibration quantile per subgroup and guarantees coverage within each. The
 cost is sample efficiency: each subgroup is calibrated on its own data alone, so
-intervals and sets for small subgroups are wide, and below nine calibration
-cases at <span class="math inline">\(\alpha = 0.10\)</span> they are unbounded.</p>
+intervals and sets for small subgroups are wide. Below nine calibration cases at
+<span class="math inline">\(\alpha = 0.10\)</span> an interval is the whole line and a set holds every class.</p>
 <p>Figure <a href="#fig:compas">6</a> applies this to the ProPublica COMPAS data
 <span class="citation" data-cites="angwin2016machine">(<a href="#ref-angwin2016machine" role="doc-biblioref">Angwin et al. 2016</a>)</span>, which record whether defendants in Broward County, Florida,
 screened in 2013 and 2014, were charged with a new offence within two years. The
@@ -3002,37 +3004,37 @@ software.</p>
 <p><a href="https://cran.r-project.org/view=Bayesian">Bayesian</a>, <a href="https://cran.r-project.org/view=Databases">Databases</a>, <a href="https://cran.r-project.org/view=Econometrics">Econometrics</a>, <a href="https://cran.r-project.org/view=Environmetrics">Environmetrics</a>, <a href="https://cran.r-project.org/view=HighPerformanceComputing">HighPerformanceComputing</a>, <a href="https://cran.r-project.org/view=MachineLearning">MachineLearning</a>, <a href="https://cran.r-project.org/view=MetaAnalysis">MetaAnalysis</a>, <a href="https://cran.r-project.org/view=MixedModels">MixedModels</a>, <a href="https://cran.r-project.org/view=ModelDeployment">ModelDeployment</a>, <a href="https://cran.r-project.org/view=Optimization">Optimization</a>, <a href="https://cran.r-project.org/view=Phylogenetics">Phylogenetics</a>, <a href="https://cran.r-project.org/view=ReproducibleResearch">ReproducibleResearch</a>, <a href="https://cran.r-project.org/view=Robust">Robust</a>, <a href="https://cran.r-project.org/view=Spatial">Spatial</a>, <a href="https://cran.r-project.org/view=Survival">Survival</a>, <a href="https://cran.r-project.org/view=TimeSeries">TimeSeries</a></p>
 <div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list">
 <div id="ref-angelopoulos2023gentle" class="csl-entry" role="listitem">
-A. N. Angelopoulos and S. Bates. A gentle introduction to conformal prediction and distribution-free uncertainty quantification. <em>Foundations and Trends in Machine Learning</em>, 16(4): 494–591, 2023. DOI <a href="https://doi.org/10.1561/2200000101">10.1561/2200000101</a>.
+A. N. Angelopoulos and S. Bates. Conformal prediction: A gentle introduction. <em>Foundations and Trends in Machine Learning</em>, 16(4): 494–591, 2023. DOI <a href="https://doi.org/10.1561/2200000101">10.1561/2200000101</a>.
 </div>
 <div id="ref-angelopoulos2021uncertainty" class="csl-entry" role="listitem">
 A. N. Angelopoulos, S. Bates, J. Malik and M. I. Jordan. Uncertainty sets for image classifiers using conformal prediction. <em>International Conference on Learning Representations</em>, 2021. DOI <a href="https://doi.org/10.48550/arXiv.2009.14193">10.48550/arXiv.2009.14193</a>.
 </div>
 <div id="ref-angwin2016machine" class="csl-entry" role="listitem">
-J. Angwin, J. Larson, S. Mattu and L. Kirchner. Machine bias: There’s software used across the country to predict future criminals. And it’s biased against blacks. 2016. URL <a href="https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing">https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing</a>.
+J. Angwin, J. Larson, S. Mattu and L. Kirchner. Machine bias: <span class="nocase">There’s</span> software used across the country to predict future criminals. <span>And</span> it’s biased against <span>Blacks</span>. 2016. URL <a href="https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing">https://www.propublica.org/article/machine-bias-risk-assessments-in-criminal-sentencing</a>.
 </div>
 <div id="ref-barber2021predictive" class="csl-entry" role="listitem">
-R. F. Barber, E. J. Candes, A. Ramdas and R. J. Tibshirani. Predictive inference with the jackknife+. <em>Annals of Statistics</em>, 49(1): 486–507, 2021. DOI <a href="https://doi.org/10.1214/20-AOS1965">10.1214/20-AOS1965</a>.
+R. F. Barber, E. J. Candès, A. Ramdas and R. J. Tibshirani. Predictive inference with the <span>Jackknife+</span>. <em>Annals of Statistics</em>, 49(1): 486–507, 2021. DOI <a href="https://doi.org/10.1214/20-AOS1965">10.1214/20-AOS1965</a>.
 </div>
 <div id="ref-gibbs2021adaptive" class="csl-entry" role="listitem">
-I. Gibbs and E. J. Candes. Adaptive conformal inference under distribution shift. <em>Advances in Neural Information Processing Systems</em>, 34: 2021. DOI <a href="https://doi.org/10.48550/arXiv.2106.00170">10.48550/arXiv.2106.00170</a>.
+I. Gibbs and E. J. Candès. Adaptive conformal inference under distribution shift. <em>Advances in Neural Information Processing Systems</em>, 34: 2021. DOI <a href="https://doi.org/10.48550/arXiv.2106.00170">10.48550/arXiv.2106.00170</a>.
 </div>
 <div id="ref-lei2018distribution" class="csl-entry" role="listitem">
 J. Lei, M. G’Sell, A. Rinaldo, R. J. Tibshirani and L. Wasserman. Distribution-free predictive inference for regression. <em>Journal of the American Statistical Association</em>, 113(523): 1094–1111, 2018. DOI <a href="https://doi.org/10.1080/01621459.2017.1307116">10.1080/01621459.2017.1307116</a>.
 </div>
 <div id="ref-romano2020malice" class="csl-entry" role="listitem">
-Y. Romano, R. F. Barber, C. Sabatti and E. J. Candes. With malice toward none: Assessing uncertainty via equalized coverage. <em>Harvard Data Science Review</em>, 2(2): 2020a. DOI <a href="https://doi.org/10.1162/99608f92.03f00592">10.1162/99608f92.03f00592</a>.
+Y. Romano, R. F. Barber, C. Sabatti and E. J. Candès. With malice toward none: Assessing uncertainty via equalized coverage. <em>Harvard Data Science Review</em>, 2(2): 2020a. DOI <a href="https://doi.org/10.1162/99608f92.03f00592">10.1162/99608f92.03f00592</a>.
 </div>
 <div id="ref-romano2019conformalized" class="csl-entry" role="listitem">
-Y. Romano, E. Patterson and E. J. Candes. Conformalized quantile regression. <em>Advances in Neural Information Processing Systems</em>, 32: 2019. DOI <a href="https://doi.org/10.48550/arXiv.1905.03222">10.48550/arXiv.1905.03222</a>.
+Y. Romano, E. Patterson and E. J. Candès. Conformalized quantile regression. <em>Advances in Neural Information Processing Systems</em>, 32: 2019. DOI <a href="https://doi.org/10.48550/arXiv.1905.03222">10.48550/arXiv.1905.03222</a>.
 </div>
 <div id="ref-romano2020classification" class="csl-entry" role="listitem">
-Y. Romano, M. Sesia and E. J. Candes. Classification with valid and adaptive coverage. <em>Advances in Neural Information Processing Systems</em>, 33: 2020b. DOI <a href="https://doi.org/10.48550/arXiv.2006.02544">10.48550/arXiv.2006.02544</a>.
+Y. Romano, M. Sesia and E. J. Candès. Classification with valid and adaptive coverage. <em>Advances in Neural Information Processing Systems</em>, 33: 2020b. DOI <a href="https://doi.org/10.48550/arXiv.2006.02544">10.48550/arXiv.2006.02544</a>.
 </div>
 <div id="ref-sadinle2019least" class="csl-entry" role="listitem">
 M. Sadinle, J. Lei and L. Wasserman. Least ambiguous set-valued classifiers with bounded error levels. <em>Journal of the American Statistical Association</em>, 114(525): 223–234, 2019. DOI <a href="https://doi.org/10.1080/01621459.2017.1395341">10.1080/01621459.2017.1395341</a>.
 </div>
 <div id="ref-tibshirani2019conformal" class="csl-entry" role="listitem">
-R. J. Tibshirani, R. F. Barber, E. J. Candes and A. Ramdas. Conformal prediction under covariate shift. <em>Advances in Neural Information Processing Systems</em>, 32: 2019. DOI <a href="https://doi.org/10.48550/arXiv.1904.06019">10.48550/arXiv.1904.06019</a>.
+R. J. Tibshirani, R. F. Barber, E. J. Candès and A. Ramdas. Conformal prediction under covariate shift. <em>Advances in Neural Information Processing Systems</em>, 32: 2019. DOI <a href="https://doi.org/10.48550/arXiv.1904.06019">10.48550/arXiv.1904.06019</a>.
 </div>
 <div id="ref-vovk2005algorithmic" class="csl-entry" role="listitem">
 V. Vovk, A. Gammerman and G. Shafer. <em>Algorithmic learning in a random world.</em> New York: Springer, 2005. DOI <a href="https://doi.org/10.1007/b106715">10.1007/b106715</a>.
