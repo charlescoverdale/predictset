@@ -116,3 +116,41 @@ test_that("LAC scores are computed correctly", {
   expect_equal(scores[2], 0.4)
   expect_equal(scores[3], 0.5)
 })
+
+# Rank ceiling((n + 1)(1 - alpha)) for alpha = a / 1000, in whole numbers only
+exact_rank <- function(n, a) ((n + 1L) * (1000L - a) + 999L) %/% 1000L
+
+test_that("the quantile rank is exact for every n from 1 to 200", {
+  for (a in c(1L, 10L, 25L, 50L, 70L, 100L, 180L, 200L, 250L, 290L, 300L, 333L,
+              410L, 500L, 700L, 900L, 990L)) {
+    n <- 1:200
+    k <- exact_rank(n, a)
+    want <- ifelse(k > n, Inf, k)
+    got <- vapply(n, function(m) conformal_quantile(seq_len(m), a / 1000), 0)
+    expect_equal(got, want, info = paste("alpha", a / 1000))
+    # Equal weights of any size are split conformal: never one rank lower
+    for (w in c(1 / 3, 0.1, 0.7, 1e-6, 12345.6)) {
+      got <- vapply(n, function(m) {
+        weighted_conformal_quantile(seq_len(m), rep(w, m), a / 1000, w)
+      }, 0)
+      expect_equal(got, want, info = paste("alpha", a / 1000, "weight", w))
+    }
+    # The smallest n with a finite quantile
+    expect_equal(min_cal_size(a / 1000), 1000 %/% a - (1000 %% a == 0),
+                 info = paste("alpha", a / 1000))
+  }
+  # 150 * 0.82 is 123, not the 124 that floating point used to give
+  expect_equal(conformal_quantile(1:149, 0.18), 123)
+})
+
+test_that("jackknife+ bounds use the exact ranks", {
+  # alpha (n + 1) = 0.29 * 100 = 29 exactly, but 28.999... in floating point
+  mod <- make_model(function(x, y) 0, function(o, x) numeric(nrow(x)), "regression")
+  out <- jackknife_plus_intervals(matrix(0, 1, 1), mod, as.list(1:99), 1:99, 0.29, 99)
+  expect_equal(out$upper, 71)
+  expect_equal(out$lower, -71)
+  out <- cv_plus_intervals(matrix(0, 1, 1), mod, as.list(1:3), rep(1:3, 33), 1:99, 0.29, 99)
+  expect_equal(unlist(out), c(lower = -71, upper = 71))
+  out <- cv_plus_intervals_train(numeric(99), rep(1:3, 33), 1:99, 0.29, 99)
+  expect_equal(c(out$lower[1], out$upper[1]), c(-71, 71))
+})

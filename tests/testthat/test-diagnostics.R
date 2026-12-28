@@ -151,3 +151,30 @@ test_that("coverage_by_bin rejects classification objects", {
 
   expect_error(coverage_by_bin(result, rnorm(30)))
 })
+
+test_that("coverage() is NA, not a miss, where labels are missing", {
+  d <- class_data(300)
+  new <- class_data(400, seed = 2)
+  r <- conformal_lac(d$x, d$y, softmax_model, new$x, seed = 1)
+  y <- new$y
+  y[1:200] <- NA
+  expect_warning(cov <- coverage(r, y), "200 missing")
+  expect_true(is.na(cov))
+
+  g <- rep(c("one", "two"), each = 200)
+  expect_warning(by <- coverage_by_group(r, y, g), "200 missing")
+  known <- mapply(`%in%`, as.character(new$y[201:400]), r$sets[201:400])
+  expect_equal(by$coverage, c(NA, mean(known)))
+
+  s <- conformal_split(d$x, d$x[, 1], y ~ ., new$x, seed = 1)
+  expect_warning(cov <- coverage(s, c(NA, new$x[-1, 1])), "1 missing")
+  expect_true(is.na(cov))
+})
+
+test_that("coverage_by_group() says when it leaves rows out", {
+  d <- class_data(300)
+  r <- conformal_lac(d$x, d$y, softmax_model, d$x, seed = 1)
+  expect_warning(by <- coverage_by_group(r, d$y, ifelse(1:300 <= 100, NA, "g")),
+                 "100 rows with no group")
+  expect_equal(by$n, 200)
+})

@@ -202,3 +202,63 @@ test_that("predict works with data.frame inputs", {
   expect_s3_class(preds, "data.frame")
   expect_equal(nrow(preds), 5)
 })
+
+test_that("predict() can be called on its own output", {
+  d <- class_data(400)
+  new <- class_data(300, seed = 2)
+  fits <- list(
+    lac = conformal_lac(d$x, d$y, softmax_model, new$x, seed = 1),
+    aps = conformal_aps(d$x, d$y, softmax_model, new$x, seed = 1,
+                        randomize = FALSE),
+    raps = conformal_raps(d$x, d$y, softmax_model, new$x, k_reg = 2,
+                          lambda = 0.2, seed = 1, randomize = FALSE,
+                          allow_empty = TRUE),
+    mondrian = conformal_mondrian_class(d$x, d$y, softmax_model, new$x,
+                                        groups = d$g, groups_new = new$g,
+                                        seed = 1)
+  )
+  for (fit in fits) {
+    again <- function(object, rows) {
+      if (fit$method == "mondrian") {
+        predict(object, new$x[rows, ], groups_new = new$g[rows])
+      } else {
+        predict(object, new$x[rows, ])
+      }
+    }
+    expect_no_warning({
+      first <- again(fit, 1:300)
+      second <- again(first, 1:300)
+      third <- again(second, 1:7)
+    })
+    expect_equal(first$sets, fit$sets)
+    expect_equal(second$sets, fit$sets)
+    expect_equal(third$sets, fit$sets[1:7])
+    expect_equal(setdiff(names(fit), names(third)), character(0))
+  }
+  expect_equal(as.character(third$groups_new), new$g[1:7])
+})
+
+test_that("predicting twice keeps the randomised RAPS coverage", {
+  d <- class_data(600)
+  new <- class_data(2000, seed = 2)
+  r <- conformal_raps(d$x, d$y, softmax_model, new$x, seed = 1)
+  set.seed(3)
+  twice <- predict(predict(r, new$x), new$x)
+  # The second call used to cover 0.57
+  expect_gt(coverage(twice, new$y), 0.87)
+})
+
+test_that("predict() keeps its column names for one-column matrix predictions", {
+  d <- named_data(60)
+  m <- make_model(
+    function(x, y) qr.solve(x, y),
+    function(o, x) matrix(x %*% o, ncol = 1, dimnames = list(NULL, "s0")),
+    "regression"
+  )
+  for (f in list(conformal_split, conformal_jackknife, conformal_cv)) {
+    r <- f(d$x, d$y, m, d$x[1:3, ])
+    p <- predict(r, d$x[1:3, ])
+    expect_named(p, c("pred", "lower", "upper"))
+    expect_null(dim(r$pred))
+  }
+})

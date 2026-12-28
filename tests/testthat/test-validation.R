@@ -164,3 +164,80 @@ test_that("negative scale model triggers warning", {
     "negative prediction"
   )
 })
+
+test_that("x_new is matched to x by name when both have names", {
+  d <- named_data(400)
+  new <- named_data(500, seed = 2)
+  swapped <- new$x[, c("c", "b", "a")]
+  r <- conformal_split(d$x, d$y, matrix_model, new$x, seed = 1)
+  s <- conformal_split(d$x, d$y, matrix_model, swapped, seed = 1)
+  expect_equal(s$pred, r$pred)
+  expect_equal(predict(r, swapped)$lower, r$lower)
+
+  small <- 1:40
+  for (f in list(conformal_cv, conformal_jackknife, conformal_weighted)) {
+    set.seed(5)
+    a <- f(d$x[small, ], d$y[small], matrix_model, new$x[1:5, ], seed = 1)
+    b <- f(d$x[small, ], d$y[small], matrix_model, swapped[1:5, ], seed = 1)
+    expect_equal(a$upper, b$upper)
+    expect_equal(predict(a, swapped[1:5, ])$upper, a$upper)
+  }
+  cd <- class_data(200)
+  expect_equal(
+    conformal_lac(cd$x, cd$y, softmax_model, cd$x[1:20, 2:1], seed = 1)$sets,
+    conformal_lac(cd$x, cd$y, softmax_model, cd$x[1:20, ], seed = 1)$sets
+  )
+
+  extra <- cbind(new$x, d = 1)
+  renamed <- new$x
+  colnames(renamed)[3] <- "z"
+  expect_error(conformal_split(d$x, d$y, matrix_model, extra), "Not in .*\"d\"")
+  expect_error(conformal_split(d$x, d$y, matrix_model, renamed), "Missing: \"c\"")
+  expect_error(predict(r, new$x[, 1:2]), "Missing: \"c\"")
+  expect_error(predict(r, unname(new$x[, 1:2])), "must have 3 columns")
+})
+
+test_that("columns are used by position when either side has no names", {
+  d <- named_data(200)
+  x_new <- named_data(5, seed = 2)$x
+  r <- conformal_split(d$x, d$y, y ~ ., x_new, seed = 1)
+  expect_equal(conformal_split(d$x, d$y, y ~ ., unname(x_new), seed = 1)$pred, r$pred)
+  expect_equal(conformal_split(unname(d$x), d$y, y ~ ., x_new, seed = 1)$pred, r$pred)
+  expect_equal(predict(r, unname(x_new))$pred, r$pred)
+})
+
+test_that("an unused factor level is not a class", {
+  d <- iris[iris$Species != "setosa", ]
+  x <- as.matrix(d[, 1:2])
+  dropped <- droplevels(d$Species)
+  fit <- glm(Species ~ ., data = d[, c(1, 2, 5)], family = binomial)
+  for (m in list(y ~ ., fit)) {
+    r <- conformal_lac(x, d$Species, m, x[1:20, ], seed = 1)
+    expect_equal(r$sets, conformal_lac(x, dropped, m, x[1:20, ], seed = 1)$sets)
+    expect_equal(r$classes, c("versicolor", "virginica"))
+  }
+})
+
+test_that("missing model predictions are an error", {
+  set.seed(3)
+  x <- data.frame(a = rnorm(100))
+  y <- x$a + rnorm(100)
+  fit <- loess(y ~ a, data.frame(y = y, x))
+  expect_error(conformal_split(x, y, fit, data.frame(a = 0), seed = 1),
+               "no prediction for 2 of 50")
+  gap <- make_model(function(x, y) lm(y ~ a, data.frame(y = y, x)),
+                    function(o, x) ifelse(x[, 1] > 5, NA, x[, 1]), "regression")
+  r <- conformal_split(x, y, gap, data.frame(a = 0), seed = 1)
+  expect_error(predict(r, data.frame(a = c(0, 9))), "no prediction for 1 of 2")
+  scalar <- make_model(function(x, y) mean(y), function(o, x) o, "regression")
+  expect_error(conformal_split(x, y, scalar, x), "1 prediction for 50 rows")
+})
+
+test_that("missing and negative settings are refused clearly", {
+  d <- named_data(50)
+  cd <- class_data(50)
+  expect_error(conformal_split(d$x, d$y, y ~ ., d$x, alpha = NA_real_), "between 0 and 1")
+  expect_error(conformal_split(d$x, d$y, y ~ ., d$x, cal_fraction = NA_real_), "between 0 and 1")
+  expect_error(conformal_aci(d$y, d$y, gamma = NA_real_), "positive number")
+  expect_error(conformal_raps(cd$x, cd$y, softmax_model, cd$x, lambda = -1), "zero or more")
+})

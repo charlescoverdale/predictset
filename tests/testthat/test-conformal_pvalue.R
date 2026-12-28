@@ -219,3 +219,8 @@ test_that("plot.predictset_aci works", {
   ret <- plot(result)
   expect_s3_class(ret, "predictset_aci")
 })
+
+test_that("conformal_aci() names the missing steps", {
+  expect_error(conformal_aci(c(1, 2, 3), c(1, NA, 3)), "Missing at: 2")
+  expect_error(conformal_aci(c(1, 2, NA), c(1, 2, 3)), "Missing at: 3")
+})

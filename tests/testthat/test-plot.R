@@ -109,3 +109,29 @@ test_that("plot.predictset_class handles Mondrian method (no NA title)", {
   ret <- plot(result)
   expect_s3_class(ret, "predictset_class")
 })
+
+test_that("plot() draws a bar for empty sets", {
+  sets <- structure(
+    list(sets = c(rep(list(character(0)), 7), rep(list("A"), 3)),
+         classes = c("A", "B"), method = "lac", alpha = 0.1),
+    class = "predictset_class"
+  )
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  drawn <- NULL
+  testthat::local_mocked_bindings(
+    barplot = function(height, ...) drawn <<- height, .package = "graphics"
+  )
+  plot(sets)
+  expect_equal(as.vector(drawn), c(7, 3, 0))
+  expect_equal(names(drawn), c("0", "1", "2"))
+})
+
+test_that("plot() works on an ACI series with no finite interval yet", {
+  set.seed(1)
+  a <- conformal_aci(rnorm(8), rnorm(8))
+  expect_false(any(is.finite(a$lower)))
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_message(plot(a), "finite bounds")
+})

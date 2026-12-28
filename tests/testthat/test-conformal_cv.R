@@ -38,3 +38,18 @@ test_that("conformal_cv validates n_folds", {
   expect_error(conformal_cv(data$x, data$y, test_reg_model, n_folds = 1))
   expect_error(conformal_cv(data$x, data$y, test_reg_model, n_folds = 101))
 })
+
+test_that("the CV+ help page gives the bound of Theorem 4", {
+  rd <- help_db("predictset")
+  skip_if_not("conformal_cv.Rd" %in% names(rd))
+  txt <- gsub("\\s+", " ", paste(capture.output(tools::Rd2txt(
+    rd[["conformal_cv.Rd"]], options = list(underline_titles = FALSE)
+  )), collapse = " "))
+  # Barber et al. (2021), Theorem 4
+  bound <- function(n, K, alpha) {
+    1 - 2 * alpha - min(2 * (1 - 1 / K) / (n / K + 1), (1 - K / n) / (K + 1))
+  }
+  expect_match(txt, "Theorem 4")
+  expect_match(txt, sprintf("%.3f for 100", bound(100, 10, 0.1)))
+  expect_match(txt, sprintf("%.3f for 500", bound(500, 10, 0.1)))
+})

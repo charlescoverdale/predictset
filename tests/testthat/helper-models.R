@@ -67,3 +67,48 @@ make_multiclass_model <- function() {
     type = "classification"
   )
 }
+
+# Probabilities that take two values, as a small tree or a vote share gives.
+two_value_prob <- function(x) ifelse(x[, 1] == 1, 0.3, 0.9)
+
+two_value_model <- make_model(
+  function(x, y) NULL,
+  function(o, x) cbind(A = two_value_prob(x), B = 1 - two_value_prob(x)),
+  "classification"
+)
+
+two_value_data <- function(n) {
+  x <- cbind(g = sample(1:2, n, TRUE))
+  list(x = x, y = ifelse(runif(n) < two_value_prob(x), "A", "B"))
+}
+
+named_data <- function(n, seed = 1) {
+  set.seed(seed)
+  x <- matrix(rnorm(3 * n), ncol = 3, dimnames = list(NULL, c("a", "b", "c")))
+  list(x = x, y = 3 * x[, 1] - x[, 2] + rnorm(n))
+}
+
+# Uses columns by position, as glmnet and xgboost do.
+matrix_model <- make_model(
+  function(x, y) qr.solve(cbind(1, x), y),
+  function(o, x) as.numeric(cbind(1, x) %*% o),
+  "regression"
+)
+
+class_data <- function(n, seed = 1) {
+  set.seed(seed)
+  x <- matrix(rnorm(2 * n), ncol = 2, dimnames = list(NULL, c("a", "b")))
+  p <- exp(cbind(x, 0))
+  p <- p / rowSums(p)
+  y <- factor(apply(p, 1, function(q) sample(c("u", "v", "w"), 1, prob = q)))
+  list(x = x, y = y, g = ifelse(x[, 2] > 0, "hi", "lo"))
+}
+
+softmax_model <- make_model(
+  function(x, y) NULL,
+  function(o, x) {
+    p <- exp(cbind(u = x[, 1], v = x[, 2], w = 0))
+    p / rowSums(p)
+  },
+  "classification"
+)

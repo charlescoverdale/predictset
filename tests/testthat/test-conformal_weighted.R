@@ -69,3 +69,28 @@ test_that("conformal_weighted achieves approximate coverage", {
   cov <- coverage(result, y_new)
   expect_gt(cov, 0.80)
 })
+
+test_that("without weights_new the mean calibration weight is used", {
+  d <- named_data(100)
+  w <- exp(2 * d$x[, 1])
+  for (seed in 1:20) {
+    r <- suppressWarnings(conformal_weighted(d$x, d$y, y ~ ., d$x[1:2, ],
+                                             weights = w, seed = seed))
+    ord <- order(r$scores)
+    share <- cumsum(r$cal_weights[ord]) /
+      (sum(r$cal_weights) + mean(r$cal_weights))
+    want <- if (any(share >= 0.9)) sort(r$scores)[which(share >= 0.9)[1]] else Inf
+    expect_equal(r$quantile, want)
+  }
+})
+
+test_that("a single test point can have weight zero", {
+  d <- named_data(400)
+  w <- exp(d$x[, 1])
+  x_new <- d$x[1:2, ]
+  both <- conformal_weighted(d$x, d$y, y ~ ., x_new, w, c(0, 1), seed = 1)
+  one <- conformal_weighted(d$x, d$y, y ~ ., x_new[1, , drop = FALSE], w, 0, seed = 1)
+  expect_equal(one$quantile, both$quantile_by_point[1])
+  expect_equal(predict(one, x_new[1, , drop = FALSE], weights_new = 0)$upper, one$upper)
+  expect_error(conformal_weighted(d$x, d$y, y ~ ., x_new, w * 0, c(0, 1)), "all zero")
+})

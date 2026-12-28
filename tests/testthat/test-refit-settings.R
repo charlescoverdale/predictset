@@ -65,3 +65,16 @@ test_that("printing a refitted model does not print its data", {
   r <- conformal_split(as.matrix(d[1:2]), d$y, lm(y ~ a, data = d), new_rows)
   expect_lt(sum(nchar(capture.output(print(r$fitted_model)))), 400)
 })
+
+test_that("ranger models are refitted however they were called", {
+  skip_if_not_installed("ranger")
+  d <- named_data(100)
+  df <- data.frame(y = d$y, d$x)
+  go <- function(fit) conformal_split(d$x, d$y, fit, d$x[1:3, ], seed = 1)
+  named <- go(ranger::ranger(formula = y ~ ., data = df, seed = 1, num.trees = 20,
+                             num.threads = 1))
+  unnamed <- go(ranger::ranger(y ~ ., df, seed = 1, num.trees = 20,
+                               num.threads = 1))
+  expect_equal(unnamed$pred, named$pred)
+  expect_equal(unnamed$fitted_model$num.trees, 20)
+})
