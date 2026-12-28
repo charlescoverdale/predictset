@@ -64,6 +64,32 @@ test_that("normalised split bounds match Lei et al. (2018)", {
   expect_equal(fit$upper - fit$lower, 2 * q * sigma(z), ignore_attr = TRUE)
 })
 
+test_that("CV+ and Jackknife+ bounds match Barber et al. (2021)", {
+  d <- noisy_data(60, 21)
+  z <- noisy_data(25, 22)
+  # Each training point gives two numbers for a new case: the prediction of the
+  # model that did not see the point, less and plus the point's own error. The
+  # bounds are order statistics of the two lists.
+  by_hand <- function(fold, alpha) {
+    n <- length(d$y)
+    low <- high <- matrix(NA_real_, nrow(z$x), n)
+    for (i in seq_len(n)) {
+      out <- fold == fold[i]
+      model <- ols(d$x[!out, ], d$y[!out])
+      error <- abs(d$y[i] - model(d$x[i, , drop = FALSE]))
+      low[, i] <- model(z$x) - error
+      high[, i] <- model(z$x) + error
+    }
+    list(lower = apply(low, 1, function(v) sort(v)[floor(alpha * (n + 1))]),
+         upper = apply(high, 1, function(v) sort(v)[ceiling((1 - alpha) * (n + 1))]))
+  }
+  cv <- conformal_cv(d$x, d$y, y ~ ., z$x, alpha = 0.15, n_folds = 6, seed = 5)
+  expect_equal(as.vector(table(cv$fold_ids)), rep(10, 6))
+  expect_equal(cv[c("lower", "upper")], by_hand(cv$fold_ids, 0.15), ignore_attr = TRUE)
+  jack <- conformal_jackknife(d$x, d$y, y ~ ., z$x, alpha = 0.15)
+  expect_equal(jack[c("lower", "upper")], by_hand(1:60, 0.15), ignore_attr = TRUE)
+})
+
 test_that("Mondrian quantiles are split conformal within each group", {
   d <- noisy_data(300, 8)
   z <- noisy_data(20, 97)
@@ -120,6 +146,32 @@ test_that("weighted quantiles match Tibshirani et al. (2019), Corollary 1", {
     q <- vapply(wz, function(v) q_by_mass(score, alpha, w[s$cal], v), numeric(1))
     expect_equal(fit$quantile_by_point, q)
     expect_equal(fit$upper, f(z) + q, ignore_attr = TRUE)
+  }
+})
+
+test_that("APS scores and sets match Romano, Sesia and Candes (2020)", {
+  set.seed(16)
+  raw <- matrix(rexp(300 * 4), ncol = 4)
+  probs <- raw / rowSums(raw)
+  colnames(probs) <- letters[1:4]
+  y <- factor(sample(letters[1:4], 300, replace = TRUE))
+  model <- make_model(function(x, y) NULL, function(o, z) z, "classification")
+  fit <- conformal_aps(probs[1:200, ], y[1:200], model, probs[201:300, ],
+                       alpha = 0.2, allow_empty = TRUE, seed = 7)
+  # Probability of every more likely class, plus a random share of the class's own
+  score <- function(p, k, u) sum(p[p > p[k]]) + (1 - u) * p[[k]]
+  s <- half_split(200, 7)
+  u <- runif(200)  # the next random numbers: 100 to calibrate, 100 for new cases
+  by_hand <- vapply(1:100, function(j) {
+    score(probs[s$cal[j], ], as.character(y[s$cal[j]]), u[j])
+  }, numeric(1))
+  expect_equal(fit$scores, by_hand)
+  q <- q_by_mass(by_hand, 0.2)
+  expect_equal(fit$quantile, q)
+  for (i in 1:100) {
+    p <- probs[200 + i, ]
+    inside <- names(p)[vapply(names(p), function(k) score(p, k, u[100 + i]), numeric(1)) <= q]
+    expect_setequal(fit$sets[[i]], inside)
   }
 })
 
