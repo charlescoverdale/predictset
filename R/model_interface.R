@@ -228,16 +228,31 @@ can_change <- function(name, env) {
       (is.primitive(value) || isNamespace(environment(value))))
 }
 
-# `subset = educ > 12` can be applied to other rows. `subset = 1:20`, or a vector made
-# beforehand, picks rows of the data the model was first fitted to, and would pick
-# unrelated ones from a training split.
-check_subset <- function(subset, x) {
-  if (!is.null(subset) &&
-      !any(all.vars(subset) %in% c(colnames(x), response_name(x)))) {
-    cli_abort(c(
-      "The model was fitted with {.code subset = {deparse1(subset)}}, which refers to no column of {.arg x}.",
-      "i" = "It picks rows of the original data, so it cannot be used on a training split. Leave {.arg subset} out, and give only those rows in {.arg x} and {.arg y}."
-    ))
+# `subset = educ > 12` and `weights = w` can be worked out for other rows when `educ`
+# and `w` are columns of the data. `subset = 1:20`, `d$educ > 12` or a vector made
+# beforehand goes with the rows that the model was first fitted to, and would be paired
+# with unrelated ones in a training split. The two are told apart by trying them on no
+# rows and on one row: what comes from the columns is no longer than that.
+check_row_arguments <- function(cl, f, x, y) {
+  frame <- model_frame(x, y)
+  for (a in intersect(names(cl), c("subset", "weights", "case.weights", "offset"))) {
+    for (rows in 0:1) {
+      value <- try(suppressWarnings(
+        eval(cl[[a]], frame[seq_len(rows), , drop = FALSE], refit_env(f))
+      ), silent = TRUE)
+      # nlme's weights are objects that describe a variance, not one number a row
+      if (is.atomic(value) && !is.object(value) && length(value) > rows) {
+        cli_abort(c(
+          "The model was fitted with {.code {a} = {deparse1(cl[[a]])}}, which goes with the rows of the original data.",
+          "i" = "The model is refitted on other rows.",
+          "i" = if (a == "subset") {
+            "Write a rule on columns of {.arg x}, such as {.code age > 40} and not {.code d$age > 40}. Or leave {.arg subset} out, and give only the rows you want in {.arg x} and {.arg y}."
+          } else {
+            "Make it a column of {.arg x} and give the name of the column, such as {.code w} and not {.code d$w}. Or wrap the model with {.fn make_model}."
+          }
+        ))
+      }
+    }
   }
   invisible(NULL)
 }
@@ -294,7 +309,7 @@ refit_model <- function(model, type) {
   make_model(
     train_fun = function(x, y) {
       check_formula_vars(f, x, what = "fitted model")
-      check_subset(cl$subset, x)
+      check_row_arguments(cl, f, x, y)
       refit <- try(refit_call(cl, f, x, y), silent = TRUE)
       if (inherits(refit, "try-error")) {
         cli_abort(c(
@@ -349,6 +364,7 @@ refit_ranger <- function(model, type) {
         cli_abort("Package {.pkg ranger} is required.")
       }
       check_formula_vars(f, x, what = "fitted model")
+      check_row_arguments(cl, f, x, y)
       refit_call(cl, f, x, y)
     },
     predict_fun = function(object, x_new) {
