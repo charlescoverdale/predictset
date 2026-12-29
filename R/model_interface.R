@@ -193,7 +193,10 @@ NOT_SETTINGS <- c("formula", "model", "fixed", "data", "seed", "num.threads",
 pin_settings <- function(cl, model, env) {
   args <- setdiff(names(cl), c("", NOT_SETTINGS))
   variable <- vapply(args, function(a) {
-    any(vapply(all.vars(cl[[a]]), can_change, logical(1), env = env))
+    used <- all.vars(cl[[a]])
+    # `subset = age > 30`: a name that is no variable is a column of the data
+    if (a == "subset") used <- used[vapply(used, exists, NA, envir = env)]
+    any(vapply(used, can_change, logical(1), env = env))
   }, logical(1))
   unknown <- character()
   for (a in args[variable]) {
@@ -223,6 +226,20 @@ can_change <- function(name, env) {
   value <- get0(name, envir = env)
   !(is.function(value) &&
       (is.primitive(value) || isNamespace(environment(value))))
+}
+
+# `subset = educ > 12` can be applied to other rows. `subset = 1:20`, or a vector made
+# beforehand, picks rows of the data the model was first fitted to, and would pick
+# unrelated ones from a training split.
+check_subset <- function(subset, x) {
+  if (!is.null(subset) &&
+      !any(all.vars(subset) %in% c(colnames(x), response_name(x)))) {
+    cli_abort(c(
+      "The model was fitted with {.code subset = {deparse1(subset)}}, which refers to no column of {.arg x}.",
+      "i" = "It picks rows of the original data, so it cannot be used on a training split. Leave {.arg subset} out, and give only those rows in {.arg x} and {.arg y}."
+    ))
+  }
+  invisible(NULL)
 }
 
 # Evaluate the pinned call on new data. The data go in by name, so that printing
@@ -277,6 +294,7 @@ refit_model <- function(model, type) {
   make_model(
     train_fun = function(x, y) {
       check_formula_vars(f, x, what = "fitted model")
+      check_subset(cl$subset, x)
       refit <- try(refit_call(cl, f, x, y), silent = TRUE)
       if (inherits(refit, "try-error")) {
         cli_abort(c(

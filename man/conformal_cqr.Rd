@@ -12,7 +12,7 @@ conformal_cqr(
   x_new,
   alpha = 0.1,
   cal_fraction = 0.5,
-  quantiles = c(0.05, 0.95),
+  quantiles = c(alpha/2, 1 - alpha/2),
   seed = NULL
 )
 }
@@ -36,9 +36,10 @@ position otherwise.}
 \item{cal_fraction}{Fraction of data used for calibration. Default \code{0.5}.}
 
 \item{quantiles}{The nominal lower and upper quantiles targeted by
-\code{model_lower} and \code{model_upper}. Default \code{c(0.05, 0.95)}. These are
-recorded on the returned object. The models themselves are supplied by the
-user, so this argument does not fit them. The two need not span
+\code{model_lower} and \code{model_upper}. By default \code{c(alpha / 2, 1 - alpha / 2)},
+which is \code{c(0.05, 0.95)} at the default \code{alpha}. These are recorded on the
+returned object. The models themselves are supplied by the user, so this
+argument does not fit them. The two need not span
 \code{1 - alpha}: coverage holds for any pair, and Romano et al. (2019) note
 that tuning them can shorten the intervals.}
 

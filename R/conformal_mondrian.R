@@ -69,6 +69,7 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
   if (length(groups_new) != nrow(x_new)) {
     cli_abort("{.arg groups_new} must have length equal to {.code nrow(x_new)} ({nrow(x_new)}).")
   }
+  warn_missing_groups(groups)
 
   mod <- resolve_model(model, type = "regression")
 
@@ -216,6 +217,7 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
   if (length(groups_new) != nrow(x_new)) {
     cli_abort("{.arg groups_new} must have length equal to {.code nrow(x_new)} ({nrow(x_new)}).")
   }
+  warn_missing_groups(groups)
   if (nrow(x) != length(y)) {
     cli_abort("{.arg x} and {.arg y} must have the same number of observations.")
   }
@@ -301,4 +303,16 @@ group_quantile_for <- function(g, group_quantiles, pooled_q) {
     "i" = "Using the pooled quantile, which carries no group-conditional guarantee for this group."
   ))
   pooled_q
+}
+
+# A row without a group helps to fit the model, but no group's quantile uses it.
+warn_missing_groups <- function(groups) {
+  n_missing <- sum(is.na(groups))
+  if (n_missing > 0) {
+    cli_warn(c(
+      "{.arg groups} is missing for {n_missing} of {length(groups)} rows.",
+      "i" = "These rows can help to fit the model, but no group's quantile uses them."
+    ))
+  }
+  invisible(NULL)
 }

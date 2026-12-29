@@ -126,3 +126,11 @@ test_that("CQR has narrower intervals than split conformal on heteroscedastic da
     expect_lt(cqr_widths, split_widths)
   }
 })
+
+test_that("the recorded quantiles follow alpha", {
+  d <- make_regression_data(100, 2)
+  go <- function(...) conformal_cqr(d$x, d$y, y ~ ., y ~ ., d$x[1:3, ], ...)
+  expect_equal(go()$quantiles, c(0.05, 0.95))
+  expect_equal(go(alpha = 0.2)$quantiles, c(0.1, 0.9))
+  expect_equal(go(alpha = 0.2, quantiles = c(0.05, 0.95))$quantiles, c(0.05, 0.95))
+})

@@ -197,3 +197,19 @@ test_that("conformal_mondrian achieves group-specific coverage", {
               label = paste("Group", g, "coverage"))
   }
 })
+
+test_that("rows with no group get a warning", {
+  d <- class_data(400)
+  g <- ifelse(1:400 <= 100, NA, as.character(d$g))
+  expect_warning(
+    r <- conformal_mondrian(d$x, d$x[, 1], y ~ ., d$x[1:5, ], groups = g,
+                            groups_new = d$g[1:5], seed = 1),
+    "missing for 100 of 400 rows"
+  )
+  expect_true(all(is.finite(r$group_quantiles)))
+  expect_warning(
+    conformal_mondrian_class(d$x, d$y, softmax_model, d$x[1:5, ], groups = g,
+                             groups_new = d$g[1:5], seed = 1),
+    "missing for 100 of 400 rows"
+  )
+})

@@ -78,3 +78,19 @@ test_that("ranger models are refitted however they were called", {
   expect_equal(unnamed$pred, named$pred)
   expect_equal(unnamed$fitted_model$num.trees, 20)
 })
+
+test_that("a model fitted on some rows by number is refused", {
+  d <- linear()
+  x <- as.matrix(d[1:2])
+  expect_error(conformal_split(x, d$y, lm(y ~ a, d, subset = 1:20), new_rows),
+               "refers to no column")
+  keep <- d$b > 0
+  expect_error(suppressWarnings(
+    conformal_split(x, d$y, lm(y ~ a, d, subset = keep), new_rows)
+  ), "refers to no column")
+  # A rule on a column can be applied to any rows
+  expect_no_warning(
+    r <- conformal_split(x, d$y, lm(y ~ a, d, subset = b > 0), new_rows, seed = 1)
+  )
+  expect_lt(nobs(r$fitted_model), r$n_train)
+})

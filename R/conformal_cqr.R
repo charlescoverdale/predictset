@@ -27,9 +27,10 @@
 #' @param alpha Miscoverage level. Default `0.10`.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param quantiles The nominal lower and upper quantiles targeted by
-#'   `model_lower` and `model_upper`. Default `c(0.05, 0.95)`. These are
-#'   recorded on the returned object. The models themselves are supplied by the
-#'   user, so this argument does not fit them. The two need not span
+#'   `model_lower` and `model_upper`. By default `c(alpha / 2, 1 - alpha / 2)`,
+#'   which is `c(0.05, 0.95)` at the default `alpha`. These are recorded on the
+#'   returned object. The models themselves are supplied by the user, so this
+#'   argument does not fit them. The two need not span
 #'   `1 - alpha`: coverage holds for any pair, and Romano et al. (2019) note
 #'   that tuning them can shorten the intervals.
 #' @param seed Optional random seed.
@@ -76,7 +77,8 @@
 #' @export
 conformal_cqr <- function(x, y, model_lower, model_upper, x_new,
                             alpha = 0.10, cal_fraction = 0.5,
-                            quantiles = c(0.05, 0.95), seed = NULL) {
+                            quantiles = c(alpha / 2, 1 - alpha / 2),
+                            seed = NULL) {
   columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
