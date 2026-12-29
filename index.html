@@ -49,492 +49,48 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="predictset">predictset<a class="anchor" aria-label="anchor" href="#predictset"></a>
 </h1></div>
-<p><a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://www.r-pkg.org/badges/version/predictset" alt="CRAN status"></a> <a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/predictset" alt="CRAN downloads"></a> <a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/predictset" alt="Total Downloads"></a> <a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a> <a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></p>
-<p><strong>predictset</strong> puts prediction intervals (regression) and prediction sets (classification) around any model, using conformal prediction. Pass a formula, a fitted <code>lm</code>, <code>glm</code> or <code>ranger</code>, or wrap anything else (xgboost, keras, lightgbm) with <code><a href="reference/make_model.html">make_model()</a></code>.</p>
-<blockquote>
-<p><strong>The version on CRAN, 0.4.0, has faults that change results.</strong> They are corrected here and will be in the next release. <a href="NEWS.html">NEWS.md</a> lists them. The ones most likely to matter: fitted models could be refitted with other settings, generalised linear models with a log link were predicted on the wrong scale, and prediction sets from trees could cover too little.</p>
-</blockquote>
+<!-- badges: start -->
+
+<p>Put a range around any model’s predictions, and know how often the range will be right.</p>
 <div class="section level2">
-<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
+<h2 id="a-prediction-is-one-number-how-wrong-could-it-be">A prediction is one number. How wrong could it be?<a class="anchor" aria-label="anchor" href="#a-prediction-is-one-number-how-wrong-could-it-be"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># From CRAN</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"predictset"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># The corrected version, from GitHub</span></span>
-<span><span class="co"># install.packages("devtools")</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/predictset"</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="what-is-conformal-prediction">What is conformal prediction?<a class="anchor" aria-label="anchor" href="#what-is-conformal-prediction"></a>
-</h2>
-<p>A model gives a point prediction: one number, or one class. Conformal prediction measures the model’s errors on data it has not seen and turns them into a range. For a target of 90%, the range contains the true value at least 90% of the time, whatever the model and whatever the distribution of the data.</p>
-<p>The guarantee holds in finite samples and is an average over calibration samples and new cases. The main requirement is that calibration and new data are exchangeable, roughly that they are drawn from the same distribution. A poor model still gets valid intervals, but wide ones.</p>
-</div>
-<div class="section level2">
-<h2 id="regression">Regression<a class="anchor" aria-label="anchor" href="#regression"></a>
-</h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/predictset/">predictset</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">500</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="fl">5</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
-<span><span class="va">x_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span> <span class="op">*</span> <span class="fl">5</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">y_new</span> <span class="op">&lt;-</span> <span class="va">x_new</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="va">x_new</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span>  <span class="co"># true values, to check against</span></span>
-<span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, alpha <span class="op">=</span> <span class="fl">0.10</span><span class="op">)</span></span>
-<span><span class="va">result</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Conformal Prediction Intervals (Split Conformal) ----------------------------</span></span>
-<span><span class="co">#&gt; * Coverage target: 90%</span></span>
-<span><span class="co">#&gt; * Training: 250 | Calibration: 250 | Predictions: 500</span></span>
-<span><span class="co">#&gt; * Conformal quantile: 1.8763</span></span>
-<span><span class="co">#&gt; * Median interval width: 3.7526</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>pred <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">pred</span>, lower <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">lower</span>, upper <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        pred     lower      upper</span></span>
-<span><span class="co">#&gt; 1 -1.061689 -2.937980  0.8146014</span></span>
-<span><span class="co">#&gt; 2 -2.872889 -4.749180 -0.9965989</span></span>
-<span><span class="co">#&gt; 3 -0.890400 -2.766691  0.9858906</span></span>
-<span></span>
-<span><span class="co"># Close to 90%, above or below by chance</span></span>
-<span><span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">result</span>, <span class="va">y_new</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.928</span></span>
-<span></span>
-<span><span class="co"># Predict for more data later, without fitting again</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">result</span>, newdata <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="fl">5</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">5</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         pred     lower     upper</span></span>
-<span><span class="co">#&gt; 1 -1.0897108 -2.966001 0.7865798</span></span>
-<span><span class="co">#&gt; 2  0.3910777 -1.485213 2.2673683</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="classification">Classification<a class="anchor" aria-label="anchor" href="#classification"></a>
-</h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">400</span></span>
-<span><span class="va">xc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="fl">4</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">yc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">xc</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="va">xc</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="st">"A"</span>, <span class="st">"B"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">xc_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">50</span> <span class="op">*</span> <span class="fl">4</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># A formula fits a logistic regression when there are two classes</span></span>
-<span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_aps.html">conformal_aps</a></span><span class="op">(</span><span class="va">xc</span>, <span class="va">yc</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">xc_new</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">sets</span><span class="op">$</span><span class="va">sets</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span>
-<span><span class="co">#&gt; [[1]]</span></span>
-<span><span class="co">#&gt; [1] "A"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; [[2]]</span></span>
-<span><span class="co">#&gt; [1] "A" "B"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; [[3]]</span></span>
-<span><span class="co">#&gt; [1] "B"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="fu"><a href="reference/set_size.html">set_size</a></span><span class="op">(</span><span class="va">sets</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;  1  2 </span></span>
-<span><span class="co">#&gt; 36 14</span></span></code></pre></div>
-<p>With more than two classes, give a model that returns one probability per class through <code><a href="reference/make_model.html">make_model()</a></code>.</p>
-<p>APS and RAPS use random numbers, as published, so pass <code>seed</code> for the same sets each time. <code>randomize = FALSE</code> avoids them, at the cost of larger sets. An empty set is replaced by the most probable class unless <code>allow_empty = TRUE</code>.</p>
-</div>
-<div class="section level2">
-<h2 id="three-ways-to-give-a-model">Three ways to give a model<a class="anchor" aria-label="anchor" href="#three-ways-to-give-a-model"></a>
-</h2>
-<p><strong>A formula</strong> fits <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>, or a logistic <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> for two classes.</p>
-<p><strong>A fitted model</strong> that keeps its formula and call:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">X1</span> <span class="op">+</span> <span class="va">X2</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"X"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">fit</span>, x_new <span class="op">=</span> <span class="va">x_new</span><span class="op">)</span></span></code></pre></div>
-<p>Conformal prediction has to fit the model again on part of the data, so the object you pass is a template. Its formula and settings are kept, and models with a link function (<code>glm</code>, <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code>, <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb</a></code>) are predicted on the scale of the response. Write settings in the call as values, not variables: the refit reads the call again, and predictset warns when it finds a variable it cannot check. A transformed response, such as <code>log(y) ~ x</code>, is an error. So is a model that cannot be refitted.</p>
-<p><strong>Anything else</strong>, through a function that trains and a function that predicts:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">boosted</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/make_model.html">make_model</a></span><span class="op">(</span></span>
-<span>  train_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">xgboost</span><span class="fu">::</span><span class="fu">xgb.train</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>objective <span class="op">=</span> <span class="st">"reg:squarederror"</span>, max_depth <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span>
-<span>                       <span class="fu">xgboost</span><span class="fu">::</span><span class="fu">xgb.DMatrix</span><span class="op">(</span><span class="va">x</span>, label <span class="op">=</span> <span class="va">y</span><span class="op">)</span>, nrounds <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>,</span>
-<span>  predict_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span>, <span class="va">x_new</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">object</span>, <span class="fu">xgboost</span><span class="fu">::</span><span class="fu">xgb.DMatrix</span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  type <span class="op">=</span> <span class="st">"regression"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">boosted</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Conformal Prediction Intervals (Split Conformal) ----------------------------</span></span>
-<span><span class="co">#&gt; * Coverage target: 90%</span></span>
-<span><span class="co">#&gt; * Training: 250 | Calibration: 250 | Predictions: 500</span></span>
-<span><span class="co">#&gt; * Conformal quantile: 2.0849</span></span>
-<span><span class="co">#&gt; * Median interval width: 4.1698</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="choosing-a-method">Choosing a method<a class="anchor" aria-label="anchor" href="#choosing-a-method"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr>
-<th>Situation</th>
-<th>Method</th>
-<th>Why</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>Regression, by default</td>
-<td><code><a href="reference/conformal_split.html">conformal_split()</a></code></td>
-<td>Fast: one model fit</td>
-</tr>
-<tr>
-<td>Small sample</td>
-<td>
-<code><a href="reference/conformal_cv.html">conformal_cv()</a></code> or <code><a href="reference/conformal_jackknife.html">conformal_jackknife()</a></code>*</td>
-<td>Uses every row for training and calibration</td>
-</tr>
-<tr>
-<td>Noise that varies with the predictors</td>
-<td>
-<code>conformal_split(score_type = "normalized")</code> or <code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code>
-</td>
-<td>Width follows the noise</td>
-</tr>
-<tr>
-<td>Classification, by default</td>
-<td><code><a href="reference/conformal_aps.html">conformal_aps()</a></code></td>
-<td>Larger sets for harder cases</td>
-</tr>
-<tr>
-<td>Many classes</td>
-<td><code><a href="reference/conformal_raps.html">conformal_raps()</a></code></td>
-<td>Penalises long lists</td>
-</tr>
-<tr>
-<td>Coverage needed in each group</td>
-<td>
-<code><a href="reference/conformal_mondrian.html">conformal_mondrian()</a></code>, <code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code>
-</td>
-<td>A quantile for each group</td>
-</tr>
-<tr>
-<td>Test predictors distributed differently from training</td>
-<td><code><a href="reference/conformal_weighted.html">conformal_weighted()</a></code></td>
-<td>Reweights the calibration data</td>
-</tr>
-<tr>
-<td>Data that arrive in order</td>
-<td>
-<code><a href="reference/conformal_aci.html">conformal_aci()</a></code>**</td>
-<td>Adjusts as it goes</td>
-</tr>
-</tbody>
-</table>
-<p>*Both have a weaker guarantee than split conformal’s 1-α (Barber et al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+ with K equal folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1), (1-K/n)/(K+1)} (Theorem 4): 0.718 rather than 0.80 at α = 0.10 with 10 folds and 100 observations. In practice coverage is typically near 1-α. The basic jackknife, <code>plus = FALSE</code>, has no guarantee.</p>
-<p>**The guarantee is for the average over a long run, not for each step.</p>
-</div>
-<div class="section level2">
-<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr>
-<th>Function</th>
-<th>Type</th>
-<th>Method</th>
-<th>Reference</th>
-</tr></thead>
-<tbody>
-<tr>
-<td><code><a href="reference/conformal_split.html">conformal_split()</a></code></td>
-<td>Regression</td>
-<td>Split conformal</td>
-<td><a href="https://doi.org/10.1080/01621459.2017.1307116" class="external-link">Lei et al. (2018)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_cv.html">conformal_cv()</a></code></td>
-<td>Regression</td>
-<td>CV+</td>
-<td><a href="https://doi.org/10.1214/20-AOS1965" class="external-link">Barber et al. (2021)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_jackknife.html">conformal_jackknife()</a></code></td>
-<td>Regression</td>
-<td>Jackknife+ (or basic jackknife)</td>
-<td><a href="https://doi.org/10.1214/20-AOS1965" class="external-link">Barber et al. (2021)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code></td>
-<td>Regression</td>
-<td>Conformalized Quantile Regression</td>
-<td><a href="https://arxiv.org/abs/1905.03222" class="external-link">Romano et al. (2019)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_mondrian.html">conformal_mondrian()</a></code></td>
-<td>Regression</td>
-<td>Mondrian (group-conditional)</td>
-<td><a href="https://doi.org/10.1007/b106715" class="external-link">Vovk et al. (2005)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_weighted.html">conformal_weighted()</a></code></td>
-<td>Regression</td>
-<td>Weighted conformal (covariate shift)</td>
-<td><a href="https://arxiv.org/abs/1904.06019" class="external-link">Tibshirani et al. (2019)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_aps.html">conformal_aps()</a></code></td>
-<td>Classification</td>
-<td>Adaptive Prediction Sets</td>
-<td><a href="https://arxiv.org/abs/2006.02544" class="external-link">Romano, Sesia &amp; Candes (2020)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_raps.html">conformal_raps()</a></code></td>
-<td>Classification</td>
-<td>Regularized APS</td>
-<td><a href="https://arxiv.org/abs/2009.14193" class="external-link">Angelopoulos et al. (2021)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_lac.html">conformal_lac()</a></code></td>
-<td>Classification</td>
-<td>Least Ambiguous Classifier</td>
-<td><a href="https://doi.org/10.1080/01621459.2017.1395341" class="external-link">Sadinle, Lei &amp; Wasserman (2019)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_class_split.html">conformal_class_split()</a></code></td>
-<td>Classification</td>
-<td>The same as <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>
-</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code></td>
-<td>Classification</td>
-<td>Mondrian (group-conditional) LAC</td>
-<td><a href="https://doi.org/10.1007/b106715" class="external-link">Vovk et al. (2005)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_aci.html">conformal_aci()</a></code></td>
-<td>Sequential</td>
-<td>Adaptive Conformal Inference</td>
-<td><a href="https://arxiv.org/abs/2106.00170" class="external-link">Gibbs &amp; Candes (2021)</a></td>
-</tr>
-<tr>
-<td><code><a href="reference/coverage.html">coverage()</a></code></td>
-<td>Diagnostic</td>
-<td>Empirical coverage rate</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/coverage_by_group.html">coverage_by_group()</a></code></td>
-<td>Diagnostic</td>
-<td>Coverage within subgroups</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/coverage_by_bin.html">coverage_by_bin()</a></code></td>
-<td>Diagnostic</td>
-<td>Coverage by prediction quantile bin</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/interval_width.html">interval_width()</a></code></td>
-<td>Diagnostic</td>
-<td>Width of prediction intervals</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/set_size.html">set_size()</a></code></td>
-<td>Diagnostic</td>
-<td>Size of prediction sets</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_pvalue.html">conformal_pvalue()</a></code></td>
-<td>Diagnostic</td>
-<td>Conformal p-values</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/conformal_compare.html">conformal_compare()</a></code></td>
-<td>Diagnostic</td>
-<td>Compare multiple methods</td>
-<td></td>
-</tr>
-<tr>
-<td><code><a href="reference/make_model.html">make_model()</a></code></td>
-<td>Utility</td>
-<td>Wrap custom train/predict functions</td>
-<td></td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level2">
-<h2 id="more-examples">More examples<a class="anchor" aria-label="anchor" href="#more-examples"></a>
-</h2>
-<div class="section level3">
-<h3 id="noise-that-varies-normalised-intervals">Noise that varies: normalised intervals<a class="anchor" aria-label="anchor" href="#noise-that-varies-normalised-intervals"></a>
-</h3>
-<p>Plain split conformal gives every case the same width: too wide where there is little noise, too narrow where there is much. The normalised version scales each interval by an estimate of the noise.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">2</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, sd <span class="op">=</span> <span class="fl">0.5</span> <span class="op">+</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span>  <span class="co"># noise grows with x</span></span>
-<span><span class="va">x_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span>, length.out <span class="op">=</span> <span class="fl">100</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>,</span>
-<span>                          score_type <span class="op">=</span> <span class="st">"normalized"</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x_new</span>, <span class="va">result</span><span class="op">$</span><span class="va">pred</span>, type <span class="op">=</span> <span class="st">"l"</span>, ylim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">lower</span>, <span class="va">result</span><span class="op">$</span><span class="va">upper</span><span class="op">)</span>,</span>
-<span>     xlab <span class="op">=</span> <span class="st">"x"</span>, ylab <span class="op">=</span> <span class="st">"Prediction and 90% interval"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">x_new</span>, <span class="va">result</span><span class="op">$</span><span class="va">lower</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">x_new</span>, <span class="va">result</span><span class="op">$</span><span class="va">upper</span>, lty <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
-<p><img src="reference/figures/README-normalised-1.png" alt="Prediction intervals against x: narrow near x = 0 and wide near x = 10."></p>
-<p>The default estimate of the noise is a straight line. Where it falls to zero or below, predictset warns and uses a tenth of the average. Coverage still holds, but a <code>scale_model</code> of your own, or <code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code>, will suit such data better.</p>
-</div>
-<div class="section level3">
-<h3 id="quantile-regression">Quantile regression<a class="anchor" aria-label="anchor" href="#quantile-regression"></a>
-</h3>
-<p>CQR starts from two models, one for a low quantile and one for a high one, and moves them until they cover.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">quantile_model</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tau</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="reference/make_model.html">make_model</a></span><span class="op">(</span></span>
-<span>    train_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="fu">quantreg</span><span class="fu">::</span><span class="fu">rq</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, tau <span class="op">=</span> <span class="va">tau</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    predict_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span>, <span class="va">x_new</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">object</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    type <span class="op">=</span> <span class="st">"regression"</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"X1"</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_cqr.html">conformal_cqr</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, <span class="fu">quantile_model</span><span class="op">(</span><span class="fl">0.05</span><span class="op">)</span>, <span class="fu">quantile_model</span><span class="op">(</span><span class="fl">0.95</span><span class="op">)</span>,</span>
-<span>                        x_new <span class="op">=</span> <span class="va">x_new</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="reference/interval_width.html">interval_width</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1]  0.632335 12.461757</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="coverage-in-each-group">Coverage in each group<a class="anchor" aria-label="anchor" href="#coverage-in-each-group"></a>
-</h3>
-<p>The usual guarantee is an average over everyone, and can hide a group with too little coverage. Mondrian conformal finds a quantile for each group.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="fl">3</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span>  <span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&gt;</span> <span class="fl">0</span>, <span class="st">"high"</span>, <span class="st">"low"</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, group <span class="op">=</span> <span class="va">group</span>,</span>
-<span>       y <span class="op">=</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">group</span> <span class="op">==</span> <span class="st">"high"</span>, <span class="fl">3</span>, <span class="fl">0.5</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
-<span><span class="va">test</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">pooled</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">x</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/coverage_by_group.html">coverage_by_group</a></span><span class="op">(</span><span class="va">pooled</span>, <span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">group</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   group  coverage   n target</span></span>
-<span><span class="co">#&gt; 1  high 0.8203593 501    0.9</span></span>
-<span><span class="co">#&gt; 2   low 1.0000000 499    0.9</span></span>
-<span></span>
-<span><span class="va">by_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_mondrian.html">conformal_mondrian</a></span><span class="op">(</span><span class="va">train</span><span class="op">$</span><span class="va">x</span>, <span class="va">train</span><span class="op">$</span><span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">x</span>,</span>
-<span>                               groups <span class="op">=</span> <span class="va">train</span><span class="op">$</span><span class="va">group</span>, groups_new <span class="op">=</span> <span class="va">test</span><span class="op">$</span><span class="va">group</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/coverage_by_group.html">coverage_by_group</a></span><span class="op">(</span><span class="va">by_group</span>, <span class="va">test</span><span class="op">$</span><span class="va">y</span>, <span class="va">test</span><span class="op">$</span><span class="va">group</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   group  coverage   n target</span></span>
-<span><span class="co">#&gt; 1  high 0.8782435 501    0.9</span></span>
-<span><span class="co">#&gt; 2   low 0.8797595 499    0.9</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="covariate-shift">Covariate shift<a class="anchor" aria-label="anchor" href="#covariate-shift"></a>
-</h3>
-<p>When the new data have predictors distributed differently from the training data, <code><a href="reference/conformal_weighted.html">conformal_weighted()</a></code> reweights the calibration data. The weight is the likelihood ratio of new to training predictors, over every predictor that shifts. Here only the first does:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span> <span class="op">*</span> <span class="fl">3</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.6</span> <span class="op">*</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
-<span><span class="va">x_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span>, mean <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span> <span class="op">*</span> <span class="fl">2</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">y_new</span> <span class="op">&lt;-</span> <span class="va">x_new</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.6</span> <span class="op">*</span> <span class="va">x_new</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">1000</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">ratio</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, mean <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">dnorm</a></span><span class="op">(</span><span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, mean <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
-<span><span class="va">weighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_weighted.html">conformal_weighted</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>,</span>
-<span>                               weights <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, weights_new <span class="op">=</span> <span class="fu">ratio</span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">unweighted</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>unweighted <span class="op">=</span> <span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">unweighted</span>, <span class="va">y_new</span><span class="op">)</span>, weighted <span class="op">=</span> <span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">weighted</span>, <span class="va">y_new</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; unweighted   weighted </span></span>
-<span><span class="co">#&gt;      0.766      0.882</span></span></code></pre></div>
-<p>A new case far outside the training data gets the whole line, because nothing in the calibration data can say how large the error is there.</p>
-</div>
-<div class="section level3">
-<h3 id="data-that-arrive-in-order">Data that arrive in order<a class="anchor" aria-label="anchor" href="#data-that-arrive-in-order"></a>
-</h3>
-<p>Adaptive conformal inference widens the intervals after a miss and narrows them after a hit.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">500</span></span>
-<span><span class="va">y_true</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>  <span class="co"># a drifting series</span></span>
-<span><span class="va">y_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">y_true</span><span class="op">[</span><span class="op">-</span><span class="va">n</span><span class="op">]</span><span class="op">)</span>                       <span class="co"># the last value as the forecast</span></span>
-<span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_aci.html">conformal_aci</a></span><span class="op">(</span><span class="va">y_pred</span>, <span class="va">y_true</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, gamma <span class="op">=</span> <span class="fl">0.01</span><span class="op">)</span></span>
-<span><span class="va">result</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Adaptive Conformal Inference ------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Target coverage: 90%</span></span>
-<span><span class="co">#&gt; * Observations: 500</span></span>
-<span><span class="co">#&gt; * Learning rate (gamma): 0.01</span></span>
-<span><span class="co">#&gt; * Empirical coverage: 89%</span></span>
-<span><span class="co">#&gt; * Alpha range: [0.049, 0.161]</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Steps not drawn: 9 where the interval is the whole line.</span></span></code></pre></div>
-<p><img src="reference/figures/README-aci-1.png" alt="Intervals for 500 steps above the adaptive alpha, which moves around 0.1."></p>
-<p>For forecasts several steps ahead see <a href="https://CRAN.R-project.org/package=conformalForecast" class="external-link">conformalForecast</a>, and for more online methods <a href="https://github.com/herbps10/AdaptiveConformal" class="external-link">AdaptiveConformal</a> (GitHub).</p>
-</div>
-<div class="section level3">
-<h3 id="comparing-methods-and-checking-results">Comparing methods and checking results<a class="anchor" aria-label="anchor" href="#comparing-methods-and-checking-results"></a>
-</h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">60</span> <span class="op">*</span> <span class="fl">4</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">x</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">60</span><span class="op">)</span></span>
-<span><span class="va">x_new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span> <span class="op">*</span> <span class="fl">4</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="va">y_new</span> <span class="op">&lt;-</span> <span class="va">x_new</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/conformal_compare.html">conformal_compare</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, y_new <span class="op">=</span> <span class="va">y_new</span>,</span>
-<span>                  methods <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"split"</span>, <span class="st">"cv"</span>, <span class="st">"jackknife"</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; -- Conformal Method Comparison -------------------------------------------------</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; * split: coverage = 0.938, mean width = 4.148, time = 0.001s</span></span>
-<span><span class="co">#&gt; * cv: coverage = 0.906, mean width = 3.67, time = 0.03s</span></span>
-<span><span class="co">#&gt; * jackknife: coverage = 0.904, mean width = 3.676, time = 0.071s</span></span>
-<span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/coverage_by_bin.html">coverage_by_bin</a></span><span class="op">(</span><span class="va">result</span>, <span class="va">y_new</span>, bins <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   bin coverage   n mean_width</span></span>
-<span><span class="co">#&gt; 1   1    0.928 125   4.147744</span></span>
-<span><span class="co">#&gt; 2   2    0.984 125   4.147744</span></span>
-<span><span class="co">#&gt; 3   3    0.920 125   4.147744</span></span>
-<span><span class="co">#&gt; 4   4    0.920 125   4.147744</span></span></code></pre></div>
-<p>One data set does not rank methods: with another seed the order can change. Average over many before choosing one for its width.</p>
-<p>Coverage well below target usually means that the new data are not like the calibration data. Coverage well above it means intervals wider than they need to be. <code><a href="reference/coverage_by_group.html">coverage_by_group()</a></code> and <code><a href="reference/coverage_by_bin.html">coverage_by_bin()</a></code> show where. For outlier detection, <code><a href="reference/conformal_pvalue.html">conformal_pvalue()</a></code> turns scores into p-values.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="limitations">Limitations<a class="anchor" aria-label="anchor" href="#limitations"></a>
-</h2>
+<p>Ask a model what an American graduate with ten years of experience earns, and it gives you one figure: about USD 1,200 a week, on data from the 2000 census. It does not say whether to expect USD 1,100 to 1,300 or USD 100 to 3,000. For most decisions that is the part that matters.</p>
+<p>The usual ways to get a range lean on assumptions. The textbook formula for a regression takes the errors to be bell-shaped, with the same spread for everyone. Pay is not like that. On these data, the textbook 90% range holds the true figure 98 per cent of the time: it is far too wide. Many machine learning models give no range at all.</p>
+<p><strong>Conformal prediction</strong> gets the range from the model’s own track record instead:</p>
+<ol style="list-style-type: decimal">
+<li>Set aside part of the data, and fit the model on the rest</li>
+<li>See how far off the model is on the part it has not seen</li>
+<li>For a 90% range, find the error that 90% of those cases stay within, and add and subtract it from every new prediction</li>
+</ol>
+<p>That is all there is to the simplest version, and it comes with a guarantee. The range holds the true value at least 90% of the time, for any model and any shape of data, in small samples as well as large ones. A poor model still gets honest ranges. They are just wide.</p>
+<p>The catch is in what the guarantee asks for and what it leaves out:</p>
 <ul>
 <li>
-<strong>Small samples give unbounded intervals, by design.</strong> With fewer than 9 calibration cases at <code>alpha = 0.10</code>, no finite interval has the guarantee, so predictset returns <code>Inf</code>. The same holds for each group in the Mondrian methods.</li>
+<strong>New cases must be like the old ones.</strong> More exactly, the order of old and new cases must carry no information. Data that arrive over time often break this</li>
 <li>
-<strong>Split methods train on half the data.</strong> Jackknife+ and CV+ use all of it, but fit the model once per row or per fold.</li>
+<strong>It holds on average.</strong> The range can be right 97% of the time for one group and 80% for another</li>
 <li>
-<strong>Time series need care.</strong> Observations in order are not exchangeable. Only <code><a href="reference/conformal_aci.html">conformal_aci()</a></code> is meant for them.</li>
-<li>
-<strong>Classification needs probabilities.</strong> Coverage holds whatever they are, but sets are small only when the probabilities are good.</li>
-<li>
-<strong>Predictors must be numeric.</strong> Encode factors first, for example with <code>stats::model.matrix(~ . - 1, data = x)</code>. When <code>x</code> and <code>x_new</code> both have column names they are matched by name, otherwise by position.</li>
+<strong>The simplest range has the same width for everyone,</strong> however easy or hard the case</li>
 </ul>
+<p>Much of the research since has gone into versions that deal with these. <code>predictset</code> puts the main ones behind functions that work in much the same way, for numbers (a prediction interval) and for categories (a prediction set), with tools to check the result.</p>
 </div>
 <div class="section level2">
-<h2 id="how-does-it-compare-with-other-packages">How does it compare with other packages?<a class="anchor" aria-label="anchor" href="#how-does-it-compare-with-other-packages"></a>
+<h2 id="how-is-this-different-from-what-already-exists">How is this different from what already exists?<a class="anchor" aria-label="anchor" href="#how-is-this-different-from-what-already-exists"></a>
 </h2>
+<p>By hand, the simplest version takes a few lines:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Without predictset</span></span>
+<span><span class="va">half</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">fit</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">[</span><span class="va">half</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">errors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">half</span><span class="op">]</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">x</span><span class="op">[</span><span class="op">-</span><span class="va">half</span>, <span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">margin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">errors</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling</a></span><span class="op">(</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">errors</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.90</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">point</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">x_new</span><span class="op">)</span></span>
+<span><span class="va">range</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>lower <span class="op">=</span> <span class="va">point</span> <span class="op">-</span> <span class="va">margin</span>, upper <span class="op">=</span> <span class="va">point</span> <span class="op">+</span> <span class="va">margin</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># With predictset</span></span>
+<span><span class="va">range</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>, x_new <span class="op">=</span> <span class="va">x_new</span>, alpha <span class="op">=</span> <span class="fl">0.10</span><span class="op">)</span></span></code></pre></div>
+<p>The package earns its place in the versions that come after: ranges that fit the case, coverage within each group, sets of categories, data in time order. Here it is beside three that cover part of the same ground:</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -548,7 +104,7 @@
 <th><strong>predictset</strong></th>
 <th><a href="https://probably.tidymodels.org/" class="external-link">probably</a></th>
 <th><a href="https://github.com/ryantibs/conformal" class="external-link">conformalInference</a></th>
-<th><a href="https://mapie.readthedocs.io/" class="external-link">MAPIE</a></th>
+<th><a href="https://github.com/scikit-learn-contrib/MAPIE" class="external-link">MAPIE</a></th>
 </tr></thead>
 <tbody>
 <tr>
@@ -559,56 +115,56 @@
 <td>Python</td>
 </tr>
 <tr>
-<td>Classification</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-<td>Yes</td>
+<td>Where to get it</td>
+<td>CRAN</td>
+<td>CRAN</td>
+<td>GitHub</td>
+<td>PyPI</td>
 </tr>
 <tr>
-<td>Models</td>
-<td>Any</td>
+<td>Works with</td>
+<td>Any model</td>
 <td>tidymodels</td>
-<td>Any</td>
-<td>Any</td>
+<td>Any model</td>
+<td>Any scikit-learn style model</td>
 </tr>
 <tr>
-<td>On CRAN</td>
-<td>Yes</td>
+<td>Sets of categories</td>
 <td>Yes</td>
 <td>No</td>
-<td>Not applicable</td>
+<td>No</td>
+<td>Yes</td>
 </tr>
 <tr>
-<td>Jackknife+ / CV+</td>
+<td>Small samples: CV+ or Jackknife+</td>
 <td>Both</td>
 <td>CV+</td>
 <td>Jackknife+</td>
 <td>Both</td>
 </tr>
 <tr>
-<td>Conformalized quantile regression</td>
+<td>Range fitted to the case, from quantile regression</td>
 <td>Yes</td>
 <td>Yes</td>
 <td>No</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td>Group-conditional (Mondrian)</td>
+<td>Coverage within each group</td>
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
-<td>Another method</td>
+<td>Yes, by another method</td>
 </tr>
 <tr>
-<td>Weighted, for covariate shift</td>
+<td>New cases that differ from the old</td>
 <td>Yes</td>
 <td>No</td>
 <td>Yes</td>
 <td>No</td>
 </tr>
 <tr>
-<td>Adaptive, for data in order</td>
+<td>Data in time order</td>
 <td>Yes</td>
 <td>No</td>
 <td>No</td>
@@ -616,32 +172,348 @@
 </tr>
 </tbody>
 </table>
-<p>Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and need regression intervals only, probably fits your workflow better.</p>
+<p>Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and predict numbers, probably will fit your code better. <a href="https://CRAN.R-project.org/package=rtemis" class="external-link">rtemis</a> gives ranges and sets for the models it trains itself, and <a href="https://CRAN.R-project.org/package=pintervals" class="external-link">pintervals</a> gives ranges for any model. For forecasts several steps ahead, see <a href="https://CRAN.R-project.org/package=conformalForecast" class="external-link">conformalForecast</a>.</p>
 </div>
 <div class="section level2">
-<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"predictset"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Or install the development version from GitHub</span></span>
+<span><span class="co"># install.packages("devtools")</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/predictset"</span><span class="op">)</span></span></code></pre></div>
+<p><strong>This page describes the development version. The version on CRAN, 0.4.0, has faults that change results.</strong> The ones most likely to matter: fitted models could be refitted with other settings, models with a log link were predicted on the wrong scale, and prediction sets from tree models could cover too little. The <a href="https://charlescoverdale.github.io/predictset/news/">change log</a> lists them all.</p>
+</div>
+<div class="section level2">
+<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
+</h2>
+<p>The data come with R or with <a href="https://CRAN.R-project.org/package=wooldridge" class="external-link">wooldridge</a>, the data package for the econometrics textbook.</p>
+<div class="section level3">
+<h3 id="id_1-what-will-this-person-earn">1. What will this person earn?<a class="anchor" aria-label="anchor" href="#id_1-what-will-this-person-earn"></a>
+</h3>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/predictset/">predictset</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Weekly pay, years of schooling and years of experience, from the 2000 US census</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"census2000"</span>, package <span class="op">=</span> <span class="st">"wooldridge"</span><span class="op">)</span></span>
+<span><span class="va">pay</span>    <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">census2000</span><span class="op">$</span><span class="va">lweekinc</span><span class="op">)</span></span>
+<span><span class="va">person</span> <span class="op">&lt;-</span> <span class="va">census2000</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"educ"</span>, <span class="st">"exper"</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="co"># Hold back some people, to check the ranges against later</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">new</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">person</span><span class="op">)</span>, <span class="fl">9501</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">model</span> <span class="op">&lt;-</span> <span class="va">y</span> <span class="op">~</span> <span class="va">educ</span> <span class="op">+</span> <span class="va">exper</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">exper</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">one_width</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_split.html">conformal_split</a></span><span class="op">(</span><span class="va">person</span><span class="op">[</span><span class="op">-</span><span class="va">new</span>, <span class="op">]</span>, <span class="va">pay</span><span class="op">[</span><span class="op">-</span><span class="va">new</span><span class="op">]</span>, model <span class="op">=</span> <span class="va">model</span>,</span>
+<span>                         x_new <span class="op">=</span> <span class="va">person</span><span class="op">[</span><span class="va">new</span>, <span class="op">]</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">one_width</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- Conformal Prediction Intervals (Split Conformal) ----------------------------</span></span>
+<span><span class="co">#&gt; * Coverage target: 90%</span></span>
+<span><span class="co">#&gt; * Training: 10000 | Calibration: 10000 | Predictions: 9501</span></span>
+<span><span class="co">#&gt; * Conformal quantile: 905.5268</span></span>
+<span><span class="co">#&gt; * Median interval width: 1811.0536</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">one_width</span>, <span class="va">pay</span><span class="op">[</span><span class="va">new</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.9037996</span></span></code></pre></div>
+<p><code>alpha = 0.10</code> asks for a range that is right 90% of the time, and it was right for 90.4 per cent of people the model had not seen. Here are two of them, each with ten years of experience. One has 12 years of schooling, up to the end of high school, and one has 16, as for a degree:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>educ <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">16</span><span class="op">)</span>, exper <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">one_width</span>, <span class="va">two</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        pred     lower    upper</span></span>
+<span><span class="co">#&gt; 1  564.9076 -340.6192 1470.434</span></span>
+<span><span class="co">#&gt; 2 1235.4197  329.8929 2140.946</span></span></code></pre></div>
+<p>The range is right on average, but not yet useful. It has the same width for both, and for the first it starts below zero.</p>
+</div>
+<div class="section level3">
+<h3 id="id_2-is-it-right-for-everyone">2. Is it right for everyone?<a class="anchor" aria-label="anchor" href="#id_2-is-it-right-for-everyone"></a>
+</h3>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut</a></span><span class="op">(</span><span class="va">person</span><span class="op">$</span><span class="va">educ</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">12</span>, <span class="fl">15</span>, <span class="fl">16</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"School"</span>, <span class="st">"Some college"</span>, <span class="st">"Degree"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/coverage_by_group.html">coverage_by_group</a></span><span class="op">(</span><span class="va">one_width</span>, <span class="va">pay</span><span class="op">[</span><span class="va">new</span><span class="op">]</span>, <span class="va">group</span><span class="op">[</span><span class="va">new</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          group  coverage    n target</span></span>
+<span><span class="co">#&gt; 1       School 0.9635485 4554    0.9</span></span>
+<span><span class="co">#&gt; 2 Some college 0.9197985 2581    0.9</span></span>
+<span><span class="co">#&gt; 3       Degree 0.7713440 2366    0.9</span></span></code></pre></div>
+<p>No. It is right for 96 per cent of people who stopped at school and 77 per cent of people with a degree, whose pay varies more. The 90% was an average over everyone. <code><a href="reference/conformal_mondrian.html">conformal_mondrian()</a></code> measures the errors within each group, so that the guarantee holds in each:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">by_group</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_mondrian.html">conformal_mondrian</a></span><span class="op">(</span><span class="va">person</span><span class="op">[</span><span class="op">-</span><span class="va">new</span>, <span class="op">]</span>, <span class="va">pay</span><span class="op">[</span><span class="op">-</span><span class="va">new</span><span class="op">]</span>, model <span class="op">=</span> <span class="va">model</span>, x_new <span class="op">=</span> <span class="va">person</span><span class="op">[</span><span class="va">new</span>, <span class="op">]</span>,</span>
+<span>                               groups <span class="op">=</span> <span class="va">group</span><span class="op">[</span><span class="op">-</span><span class="va">new</span><span class="op">]</span>, groups_new <span class="op">=</span> <span class="va">group</span><span class="op">[</span><span class="va">new</span><span class="op">]</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/coverage_by_group.html">coverage_by_group</a></span><span class="op">(</span><span class="va">by_group</span>, <span class="va">pay</span><span class="op">[</span><span class="va">new</span><span class="op">]</span>, <span class="va">group</span><span class="op">[</span><span class="va">new</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          group  coverage    n target</span></span>
+<span><span class="co">#&gt; 1       School 0.8998682 4554    0.9</span></span>
+<span><span class="co">#&gt; 2 Some college 0.9012011 2581    0.9</span></span>
+<span><span class="co">#&gt; 3       Degree 0.8998309 2366    0.9</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="id_3-can-the-range-fit-the-person">3. Can the range fit the person?<a class="anchor" aria-label="anchor" href="#id_3-can-the-range-fit-the-person"></a>
+</h3>
+<p>Conformalized quantile regression starts from two models, one for a low guess and one for a high one, then moves both until the range between them is right often enough. <code><a href="reference/make_model.html">make_model()</a></code> wraps any model that can be fitted and can predict. Here it is quantile regression from the package <code>quantreg</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">quantile_model</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tau</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="reference/make_model.html">make_model</a></span><span class="op">(</span></span>
+<span>    train_fun   <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span> <span class="fu">quantreg</span><span class="fu">::</span><span class="fu">rq</span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">educ</span> <span class="op">*</span> <span class="va">exper</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I</a></span><span class="op">(</span><span class="va">exper</span><span class="op">^</span><span class="fl">2</span><span class="op">)</span>, tau <span class="op">=</span> <span class="va">tau</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    predict_fun <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">object</span>, <span class="va">x_new</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">object</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">x_new</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    type <span class="op">=</span> <span class="st">"regression"</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">own_width</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_cqr.html">conformal_cqr</a></span><span class="op">(</span><span class="va">person</span><span class="op">[</span><span class="op">-</span><span class="va">new</span>, <span class="op">]</span>, <span class="va">pay</span><span class="op">[</span><span class="op">-</span><span class="va">new</span><span class="op">]</span>, <span class="fu">quantile_model</span><span class="op">(</span><span class="fl">0.05</span><span class="op">)</span>, <span class="fu">quantile_model</span><span class="op">(</span><span class="fl">0.95</span><span class="op">)</span>,</span>
+<span>                        x_new <span class="op">=</span> <span class="va">person</span><span class="op">[</span><span class="va">new</span>, <span class="op">]</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">own_width</span>, <span class="va">pay</span><span class="op">[</span><span class="va">new</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.8983265</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">own_width</span>, <span class="va">two</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        pred    lower    upper</span></span>
+<span><span class="co">#&gt; 1  717.0967 223.8245 1210.369</span></span>
+<span><span class="co">#&gt; 2 1315.2474 342.0566 2288.438</span></span></code></pre></div>
+<p><img src="reference/figures/README-earnings-1.png" alt="Two charts of weekly pay against years of experience, for people who left after high school and for people with a degree. The range with one width for everyone is too wide for the first and too narrow for the second. The fitted range widens with experience. It is mostly narrower for the first and wider for the second."></p>
+<p>The two ranges are right about equally often, but the fitted one is narrower where pay is predictable and wider where it is not. Nobody is offered negative pay. (Each panel shows 700 of the people held back. 6 of the 1,400 earn more than USD 6,500 and are off the chart.)</p>
+</div>
+<div class="section level3">
+<h3 id="id_4-what-if-the-answer-is-yes-or-no">4. What if the answer is yes or no?<a class="anchor" aria-label="anchor" href="#id_4-what-if-the-answer-is-yes-or-no"></a>
+</h3>
+<p>For categories, the range becomes a set: every answer that cannot be ruled out. Here are decisions on mortgage applications, from another data set in the textbook. Which could be called from the figures alone?</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"loanapp"</span>, package <span class="op">=</span> <span class="st">"wooldridge"</span><span class="op">)</span></span>
+<span><span class="va">keep</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"obrat"</span>, <span class="st">"loanprc"</span>, <span class="st">"unem"</span>, <span class="st">"pubrec"</span>, <span class="st">"mortlat1"</span>, <span class="st">"mortlat2"</span>, <span class="st">"chist"</span>, <span class="st">"sch"</span><span class="op">)</span></span>
+<span><span class="va">loans</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">loanapp</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"approve"</span>, <span class="va">keep</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">decision</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">loans</span><span class="op">$</span><span class="va">approve</span>, levels <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">0</span>, labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"approve"</span>, <span class="st">"reject"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
+<span><span class="va">new_loan</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">loans</span><span class="op">)</span>, <span class="fl">700</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># A formula fits a logistic regression when there are two answers</span></span>
+<span><span class="va">sets</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_aps.html">conformal_aps</a></span><span class="op">(</span><span class="va">loans</span><span class="op">[</span><span class="op">-</span><span class="va">new_loan</span>, <span class="va">keep</span><span class="op">]</span>, <span class="va">decision</span><span class="op">[</span><span class="op">-</span><span class="va">new_loan</span><span class="op">]</span>, model <span class="op">=</span> <span class="va">y</span> <span class="op">~</span> <span class="va">.</span>,</span>
+<span>                      x_new <span class="op">=</span> <span class="va">loans</span><span class="op">[</span><span class="va">new_loan</span>, <span class="va">keep</span><span class="op">]</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/coverage.html">coverage</a></span><span class="op">(</span><span class="va">sets</span>, <span class="va">decision</span><span class="op">[</span><span class="va">new_loan</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 0.9542857</span></span>
+<span></span>
+<span><span class="va">answer</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">sets</span><span class="op">$</span><span class="va">sets</span>, <span class="kw">function</span><span class="op">(</span><span class="va">s</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="va">s</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" or "</span><span class="op">)</span>, <span class="st">""</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">answer</span>, decision <span class="op">=</span> <span class="va">decision</span><span class="op">[</span><span class="va">new_loan</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                    decision</span></span>
+<span><span class="co">#&gt; answer              approve reject</span></span>
+<span><span class="co">#&gt;   approve               396     30</span></span>
+<span><span class="co">#&gt;   approve or reject     216     51</span></span>
+<span><span class="co">#&gt;   reject                  2      5</span></span></code></pre></div>
+<p>The model settles most cases, and for 38 per cent it says “approve or reject”, which means a person should look. The average hides something here too. Rejections are rare, and 35 per cent of the applications that were rejected got the answer “approve”. Always check the group you care about.</p>
+</div>
+<div class="section level3">
+<h3 id="id_5-what-if-the-world-changes">5. What if the world changes?<a class="anchor" aria-label="anchor" href="#id_5-what-if-the-world-changes"></a>
+</h3>
+<p>The guarantee needs new cases to be like old ones, and markets do not oblige. Suppose you want a range for tomorrow’s move in the FTSE 100, and your forecast is no change. Adaptive conformal inference widens the range after a miss and narrows it after a hit:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">move</span> <span class="op">&lt;-</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">EuStockMarkets</span><span class="op">[</span>, <span class="st">"FTSE"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">year</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/time.html" class="external-link">time</a></span><span class="op">(</span><span class="va">move</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1e-6</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">adaptive</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_aci.html">conformal_aci</a></span><span class="op">(</span>y_pred <span class="op">=</span> <span class="fl">0</span> <span class="op">*</span> <span class="va">move</span>, y_true <span class="op">=</span> <span class="va">move</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, gamma <span class="op">=</span> <span class="fl">0.02</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The same without adapting: the range that held 90% of all earlier moves</span></span>
+<span><span class="va">static</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/conformal_aci.html">conformal_aci</a></span><span class="op">(</span>y_pred <span class="op">=</span> <span class="fl">0</span> <span class="op">*</span> <span class="va">move</span>, y_true <span class="op">=</span> <span class="va">move</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, gamma <span class="op">=</span> <span class="fl">1e-9</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>static   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">static</span><span class="op">$</span><span class="va">covered</span>, <span class="va">year</span>, <span class="va">mean</span><span class="op">)</span>,</span>
+<span>                  adaptive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">adaptive</span><span class="op">$</span><span class="va">covered</span>, <span class="va">year</span>, <span class="va">mean</span><span class="op">)</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt;          1991 1992 1993 1994 1995 1996 1997 1998</span></span>
+<span><span class="co">#&gt; static   86.9 88.1 94.2 84.2 95.0 96.2 80.4 79.3</span></span>
+<span><span class="co">#&gt; adaptive 88.5 90.8 90.8 88.8 91.5 90.0 86.9 90.5</span></span></code></pre></div>
+<p><img src="reference/figures/README-ftse-1.png" alt="Daily moves in the FTSE 100 from 1991 to 1998 with a range for each day. The range narrows in the calm years of the middle 1990s and widens from 1997."></p>
+<p>Over the calm years the static range learned to be too narrow, and in 1998 it was right 79 per cent of the time. The adaptive one was right 91 per cent. Its promise is about the long run, not any one day. (On 20 of the 1,859 days it was too early, or there had been too many misses, for any finite range. Those days have no bar.)</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
+</h2>
+<div class="section level3">
+<h3 id="ranges-for-numbers">Ranges for numbers<a class="anchor" aria-label="anchor" href="#ranges-for-numbers"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Use it when</th>
+<th>Method</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/conformal_split.html">conformal_split()</a></code></td>
+<td>You want a fast default: one model fit. <code>score_type = "normalized"</code> lets the width vary</td>
+<td>Split conformal</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code></td>
+<td>The spread differs from case to case</td>
+<td>Conformalized quantile regression</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_mondrian.html">conformal_mondrian()</a></code></td>
+<td>The range must be right within each group</td>
+<td>Mondrian</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_cv.html">conformal_cv()</a></code></td>
+<td>The sample is too small to set half aside. Fits the model once per fold</td>
+<td>CV+</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_jackknife.html">conformal_jackknife()</a></code></td>
+<td>As above, for very small samples. Fits the model once per row</td>
+<td>Jackknife+</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_weighted.html">conformal_weighted()</a></code></td>
+<td>New cases have different characteristics from old ones, and you can say by how much</td>
+<td>Weighted conformal</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_aci.html">conformal_aci()</a></code></td>
+<td>Data arrive in order</td>
+<td>Adaptive conformal inference</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="sets-of-categories">Sets of categories<a class="anchor" aria-label="anchor" href="#sets-of-categories"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Use it when</th>
+<th>Method</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/conformal_aps.html">conformal_aps()</a></code></td>
+<td>You want a default: larger sets for harder cases</td>
+<td>Adaptive prediction sets</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_raps.html">conformal_raps()</a></code></td>
+<td>There are many categories and sets get too long</td>
+<td>Regularised adaptive prediction sets</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_lac.html">conformal_lac()</a></code></td>
+<td>You want the smallest sets on average</td>
+<td>Least ambiguous classifier</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_class_split.html">conformal_class_split()</a></code></td>
+<td>The same as <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>
+</td>
+<td></td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code></td>
+<td>The set must be right within each group</td>
+<td>Mondrian</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="checking-the-result">Checking the result<a class="anchor" aria-label="anchor" href="#checking-the-result"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="31%">
+<col width="68%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Description</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/coverage.html">coverage()</a></code></td>
+<td>How often the range or set held the true answer</td>
+</tr>
+<tr>
+<td><code><a href="reference/coverage_by_group.html">coverage_by_group()</a></code></td>
+<td>The same within each group</td>
+</tr>
+<tr>
+<td><code><a href="reference/coverage_by_bin.html">coverage_by_bin()</a></code></td>
+<td>The same for low, middle and high predictions</td>
+</tr>
+<tr>
+<td><code><a href="reference/interval_width.html">interval_width()</a></code></td>
+<td>Width of each range</td>
+</tr>
+<tr>
+<td><code><a href="reference/set_size.html">set_size()</a></code></td>
+<td>Number of categories in each set</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_compare.html">conformal_compare()</a></code></td>
+<td>Several methods on the same data</td>
+</tr>
+<tr>
+<td><code><a href="reference/conformal_pvalue.html">conformal_pvalue()</a></code></td>
+<td>How unusual a new case is, as a p-value</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Description</th>
+</tr></thead>
+<tbody><tr>
+<td><code><a href="reference/make_model.html">make_model()</a></code></td>
+<td>Wraps any model, from two functions: one that fits and one that predicts</td>
+</tr></tbody>
+</table>
+<p>Ranges and sets have <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods, and all but those from <code><a href="reference/conformal_aci.html">conformal_aci()</a></code> have <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> methods too. The <a href="https://charlescoverdale.github.io/predictset/articles/predictset.html">guide</a> shows more, including a random forest.</p>
+</div>
+<div class="section level3">
+<h3 id="good-to-know">Good to know<a class="anchor" aria-label="anchor" href="#good-to-know"></a>
+</h3>
 <ul>
 <li>
-<strong>Vovk, Gammerman, Shafer (2005)</strong>. <a href="https://doi.org/10.1007/b106715" class="external-link"><em>Algorithmic Learning in a Random World</em></a>. Springer. The foundational book introducing conformal prediction.</li>
+<strong>Three ways to give a model.</strong> A formula fits a linear regression, or a logistic one for two categories. A fitted model works if it keeps its formula and call (<code>lm</code>, <code>glm</code>, <code>ranger</code>). Anything else, such as xgboost, goes through <code><a href="reference/make_model.html">make_model()</a></code>
+</li>
 <li>
-<strong>Lei, G’Sell, Rinaldo, Tibshirani, Wasserman (2018)</strong>. <a href="https://doi.org/10.1080/01621459.2017.1307116" class="external-link">Distribution-free predictive inference for regression</a>. <em>Journal of the American Statistical Association</em>, 113(523), 1094–1111. Formalises split conformal prediction.</li>
+<strong>A fitted model is a template.</strong> It is fitted again on part of the data. Write its settings as values and not as variables, because the call is read again. A transformed outcome, such as <code>log(y) ~ x</code>, is an error: transform <code>y</code> first</li>
 <li>
-<strong>Barber, Candes, Ramdas, Tibshirani (2021)</strong>. <a href="https://doi.org/10.1214/20-AOS1965" class="external-link">Predictive inference with the Jackknife+</a>. <em>Annals of Statistics</em>, 49(1), 486–507. Introduces Jackknife+ and CV+, which avoid the efficiency loss from data splitting.</li>
+<strong>Small samples can give an endless range, on purpose.</strong> With fewer than 9 cases to measure errors on, no finite range can promise 90%, so the answer is <code>Inf</code>. The same goes for each group in the Mondrian methods</li>
 <li>
-<strong>Romano, Patterson, Candes (2019)</strong>. <a href="https://arxiv.org/abs/1905.03222" class="external-link">Conformalized quantile regression</a>. <em>NeurIPS 2019</em>. Combines quantile regression with conformal calibration for adaptive intervals.</li>
+<strong>CV+ and Jackknife+ promise less on paper.</strong> At <code>alpha = 0.10</code> the guarantee is 80% for Jackknife+ and a little lower for CV+. In practice both are usually near 90%</li>
 <li>
-<strong>Romano, Sesia, Candes (2020)</strong>. <a href="https://arxiv.org/abs/2006.02544" class="external-link">Classification with valid and adaptive coverage</a>. <em>NeurIPS 2020</em>. Introduces Adaptive Prediction Sets (APS) for classification.</li>
+<strong>One sample can land below the target.</strong> 90% is an average over many samples. One data set does not rank methods either</li>
 <li>
-<strong>Angelopoulos, Bates, Malik, Jordan (2021)</strong>. <a href="https://arxiv.org/abs/2009.14193" class="external-link">Uncertainty sets for image classifiers using conformal prediction</a>. <em>ICLR 2021</em>. Introduces Regularized APS (RAPS) to reduce set sizes.</li>
+<strong>Predictors must be numbers.</strong> Turn categories into columns first, for example with <code>model.matrix(~ . - 1, data = x)</code>. When old and new data both have column names, columns are matched by name</li>
 <li>
-<strong>Sadinle, Lei, Wasserman (2019)</strong>. <a href="https://doi.org/10.1080/01621459.2017.1395341" class="external-link">Least ambiguous set-valued classifiers with bounded error levels</a>. <em>Journal of the American Statistical Association</em>, 114(525), 223–234. The LAC method for classification.</li>
-<li>
-<strong>Tibshirani, Barber, Candes, Ramdas (2019)</strong>. <a href="https://arxiv.org/abs/1904.06019" class="external-link">Conformal prediction under covariate shift</a>. <em>NeurIPS 2019</em>. Weighted conformal prediction for distribution shift.</li>
-<li>
-<strong>Gibbs, Candes (2021)</strong>. <a href="https://arxiv.org/abs/2106.00170" class="external-link">Adaptive conformal inference under distribution shift</a>. <em>NeurIPS 2021</em>. Online alpha adjustment for sequential prediction.</li>
+<strong>APS and RAPS use random numbers,</strong> as published. Pass <code>seed</code> to get the same sets again</li>
 </ul>
-<p>For an introduction see Angelopoulos and Bates (2023), <a href="https://arxiv.org/abs/2107.07511" class="external-link">A gentle introduction to conformal prediction and distribution-free uncertainty quantification</a>.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="academic-references">Academic references<a class="anchor" aria-label="anchor" href="#academic-references"></a>
+</h2>
+<ul>
+<li>Angelopoulos, A. N. and Bates, S. (2023). Conformal prediction: a gentle introduction. <em>Foundations and Trends in Machine Learning</em>, 16(4), 494-591. <a href="https://doi.org/10.1561/2200000101" class="external-link">doi:10.1561/2200000101</a>. The place to start: a hands-on introduction with worked examples.</li>
+<li>Lei, J., G’Sell, M., Rinaldo, A., Tibshirani, R. J. and Wasserman, L. (2018). Distribution-free predictive inference for regression. <em>Journal of the American Statistical Association</em>, 113(523), 1094-1111. <a href="https://doi.org/10.1080/01621459.2017.1307116" class="external-link">doi:10.1080/01621459.2017.1307116</a>. The method behind <code><a href="reference/conformal_split.html">conformal_split()</a></code>.</li>
+<li>Romano, Y., Patterson, E. and Candès, E. J. (2019). Conformalized quantile regression. <em>Advances in Neural Information Processing Systems</em>, 32. <a href="https://arxiv.org/abs/1905.03222" class="external-link">arXiv:1905.03222</a>. The method behind <code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code>.</li>
+<li>Gibbs, I. and Candès, E. J. (2021). Adaptive conformal inference under distribution shift. <em>Advances in Neural Information Processing Systems</em>, 34. <a href="https://arxiv.org/abs/2106.00170" class="external-link">arXiv:2106.00170</a>. The method behind <code><a href="reference/conformal_aci.html">conformal_aci()</a></code>.</li>
+</ul>
+<p>The help page of each function names the paper it follows.</p>
 </div>
 <div class="section level2">
 <h2 id="related-packages">Related packages<a class="anchor" aria-label="anchor" href="#related-packages"></a>
@@ -653,44 +525,47 @@
 </colgroup>
 <thead><tr>
 <th>Package</th>
-<th>Description</th>
+<th>What it adds</th>
 </tr></thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/charlescoverdale/nowcast" class="external-link"><code>nowcast</code></a></td>
-<td>Economic nowcasting (pairs with predictset for prediction intervals)</td>
+<td><a href="https://probably.tidymodels.org/" class="external-link">probably</a></td>
+<td>Conformal intervals inside tidymodels</td>
 </tr>
 <tr>
-<td><a href="https://github.com/charlescoverdale/ivcheck" class="external-link"><code>ivcheck</code></a></td>
-<td>IV diagnostics and LATE-assumption falsification</td>
+<td><a href="https://CRAN.R-project.org/package=conformalForecast" class="external-link">conformalForecast</a></td>
+<td>Conformal prediction for forecasts several steps ahead</td>
 </tr>
 <tr>
-<td><a href="https://github.com/charlescoverdale/mpshock" class="external-link"><code>mpshock</code></a></td>
-<td>Monetary policy shock series</td>
+<td><a href="https://CRAN.R-project.org/package=quantreg" class="external-link">quantreg</a></td>
+<td>Quantile regression, to use with <code><a href="reference/conformal_cqr.html">conformal_cqr()</a></code>
+</td>
 </tr>
 <tr>
-<td><a href="https://github.com/charlescoverdale/inflationkit" class="external-link"><code>inflationkit</code></a></td>
-<td>Inflation analysis and forecast evaluation</td>
+<td><a href="https://github.com/charlescoverdale/nowcast" class="external-link">nowcast</a></td>
+<td>Estimates of the current quarter from monthly data</td>
 </tr>
 <tr>
-<td><a href="https://probably.tidymodels.org/" class="external-link"><code>probably</code></a></td>
-<td>Conformal regression within the tidymodels ecosystem</td>
+<td><a href="https://github.com/charlescoverdale/evaluatellm" class="external-link">evaluatellm</a></td>
+<td>Standard errors and comparisons for tests of language models</td>
 </tr>
 <tr>
-<td><a href="https://github.com/ryantibs/conformal" class="external-link"><code>conformalInference</code></a></td>
-<td>Research code by Tibshirani et al. (2019, GitHub only)</td>
-</tr>
-<tr>
-<td><a href="https://github.com/charlescoverdale/evaluatellm" class="external-link"><code>evaluatellm</code></a></td>
-<td>Statistical inference for LLM evaluations (clustered SEs, paired comparisons, prediction-powered inference)</td>
+<td><a href="https://github.com/charlescoverdale/ivcheck" class="external-link">ivcheck</a></td>
+<td>Tests of whether an instrument is valid</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level2">
-<h2 id="issues">Issues<a class="anchor" aria-label="anchor" href="#issues"></a>
+<h2 id="licence">Licence<a class="anchor" aria-label="anchor" href="#licence"></a>
 </h2>
-<p>Found a bug or have a feature request? Please <a href="https://github.com/charlescoverdale/predictset/issues" class="external-link">open an issue</a> on GitHub.</p>
+<p>MIT. The examples use data from the <a href="https://CRAN.R-project.org/package=wooldridge" class="external-link">wooldridge</a> package and <code>EuStockMarkets</code> from R itself.</p>
+<p>Please report problems at <a href="https://github.com/charlescoverdale/predictset/issues" class="external-link">GitHub Issues</a>.</p>
+</div>
+<div class="section level2">
+<h2 id="keywords">Keywords<a class="anchor" aria-label="anchor" href="#keywords"></a>
+</h2>
+<p>conformal prediction, prediction intervals, prediction sets, uncertainty, coverage guarantee, distribution-free, quantile regression, machine learning, forecasting</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -725,7 +600,16 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://www.r-pkg.org/badges/version/predictset" alt="CRAN status"></a></li>
+<li><a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/predictset" alt="CRAN downloads"></a></li>
+<li><a href="https://CRAN.R-project.org/package=predictset" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/predictset" alt="Total Downloads"></a></li>
+<li><a href="https://lifecycle.r-lib.org/articles/stages.html#stable" class="external-link"><img src="https://img.shields.io/badge/lifecycle-stable-brightgreen.svg" alt="Lifecycle: stable"></a></li>
+<li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a></li>
+</ul>
+</div>
 
   </aside>
 </div>

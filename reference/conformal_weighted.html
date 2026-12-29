@@ -126,8 +126,8 @@ the full vector.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
 define the weighted conformal quantile using the test-point weight
-\(w(X_{n+1})\), which is known at test time. Each test point therefore receives a different quantile, and
-that per-point adaptation is the mechanism by which the method corrects for
+\(w(X_{n+1})\), which is known at test time. Each test point therefore
+receives a different quantile, and that per-point adaptation is the mechanism by which the method corrects for
 covariate shift. Supply <code>weights_new</code> to obtain it.</p>
 <p>The coverage guarantee holds when the weights are proportional to the true
 likelihood ratio of test to training covariates, over every covariate that
@@ -146,7 +146,8 @@ likelihood ratio cannot be evaluated on the test covariates.</p>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Tibshirani, R.J., Barber, R.F., Candes, E.J. and Ramdas, A. (2019).
 Conformal prediction under covariate shift.
-<em>Advances in Neural Information Processing Systems</em>, 32.</p>
+<em>Advances in Neural Information Processing Systems</em>, 32.
+<a href="https://doi.org/10.48550/arXiv.1904.06019" class="external-link">doi:10.48550/arXiv.1904.06019</a></p>
 <p>Barber, R.F., Candes, E.J., Ramdas, A. and Tibshirani, R.J. (2023).
 Conformal prediction beyond exchangeability.
 <em>Annals of Statistics</em>, 51(2), 816-845.

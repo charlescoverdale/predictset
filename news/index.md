@@ -215,6 +215,8 @@ diagnostics.
   comes from running their code. The covariate shift example had shifted
   three predictors and weighted for one.
 
+- Every paper cited in the help pages has a DOI or a link.
+
 ### Corrected claims about sources
 
 - DESCRIPTION promised a finite-sample guarantee for every method.
@@ -265,8 +267,7 @@ analysis.
   `alpha_t + gamma * (alpha - err_t)` (Gibbs and Candes 2021, Eq. 2). A
   miscoverage event therefore narrowed the next interval instead of
   widening it, turning the intended negative feedback into positive
-  feedback, and `alpha_t` ran away to a clip boundary. Under a variance
-  shift this drove empirical coverage to 0.605 against a 0.90 target.
+  feedback, and `alpha_t` ran away to a clip boundary.
 
 - The `model` argument was discarded whenever it was a formula or a
   fitted model object, and a plain `lm(y ~ .)` was fitted in its place.
@@ -286,7 +287,8 @@ analysis.
   the calibrated score, and `randomize = TRUE` randomised the
   calibration scores but never the set construction. With oracle
   probabilities on a four-class problem, APS returned a mean set size of
-  3.90 out of 4 at 99.9% coverage; it now returns 2.69 at 88.6%.
+  3.87 out of 4 at 99.8% coverage, averaged over 100 data sets; it now
+  returns 2.77 at 89.8%.
 
 - [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md),
   [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md),

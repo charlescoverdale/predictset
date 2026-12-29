@@ -163,6 +163,10 @@ coverage_by_group(by_group, y_new, groups_new)
 #> 2   low 0.9158317 499    0.9
 ```
 
+This is one sample, so the noisy group comes out a little below 90%, at
+87%, and the other a little above, at 92%. Over many samples each
+averages at least 90%.
+
 Each group needs enough calibration cases of its own: at least 9 at
 `alpha = 0.10`. Below that its intervals are unbounded, with a warning.
 
@@ -203,5 +207,5 @@ conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.91, mean width = 7.871, time = 0.002s
-#> • cv: coverage = 0.896, mean width = 7.34, time = 0.194s
+#> • cv: coverage = 0.896, mean width = 7.34, time = 0.208s
 ```

@@ -110,6 +110,7 @@ covariates.
 Tibshirani, R.J., Barber, R.F., Candes, E.J. and Ramdas, A. (2019).
 Conformal prediction under covariate shift. *Advances in Neural
 Information Processing Systems*, 32.
+[doi:10.48550/arXiv.1904.06019](https://doi.org/10.48550/arXiv.1904.06019)
 
 Barber, R.F., Candes, E.J., Ramdas, A. and Tibshirani, R.J. (2023).
 Conformal prediction beyond exchangeability. *Annals of Statistics*,

@@ -1,508 +1,434 @@
 # predictset
 
-[![CRAN
-status](https://www.r-pkg.org/badges/version/predictset)](https://CRAN.R-project.org/package=predictset)
-[![CRAN
-downloads](https://cranlogs.r-pkg.org/badges/predictset)](https://CRAN.R-project.org/package=predictset)
-[![Total
-Downloads](https://cranlogs.r-pkg.org/badges/grand-total/predictset)](https://CRAN.R-project.org/package=predictset)
-[![Lifecycle:
-stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
-[![License:
-MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+Put a range around any model’s predictions, and know how often the range
+will be right.
 
-**predictset** puts prediction intervals (regression) and prediction
-sets (classification) around any model, using conformal prediction. Pass
-a formula, a fitted `lm`, `glm` or `ranger`, or wrap anything else
-(xgboost, keras, lightgbm) with
-[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md).
+## A prediction is one number. How wrong could it be?
 
-> **The version on CRAN, 0.4.0, has faults that change results.** They
-> are corrected here and will be in the next release.
-> [NEWS.md](https://charlescoverdale.github.io/predictset/NEWS.md) lists
-> them. The ones most likely to matter: fitted models could be refitted
-> with other settings, generalised linear models with a log link were
-> predicted on the wrong scale, and prediction sets from trees could
-> cover too little.
+Ask a model what an American graduate with ten years of experience
+earns, and it gives you one figure: about USD 1,200 a week, on data from
+the 2000 census. It does not say whether to expect USD 1,100 to 1,300 or
+USD 100 to 3,000. For most decisions that is the part that matters.
+
+The usual ways to get a range lean on assumptions. The textbook formula
+for a regression takes the errors to be bell-shaped, with the same
+spread for everyone. Pay is not like that. On these data, the textbook
+90% range holds the true figure 98 per cent of the time: it is far too
+wide. Many machine learning models give no range at all.
+
+**Conformal prediction** gets the range from the model’s own track
+record instead:
+
+1.  Set aside part of the data, and fit the model on the rest
+2.  See how far off the model is on the part it has not seen
+3.  For a 90% range, find the error that 90% of those cases stay within,
+    and add and subtract it from every new prediction
+
+That is all there is to the simplest version, and it comes with a
+guarantee. The range holds the true value at least 90% of the time, for
+any model and any shape of data, in small samples as well as large ones.
+A poor model still gets honest ranges. They are just wide.
+
+The catch is in what the guarantee asks for and what it leaves out:
+
+- **New cases must be like the old ones.** More exactly, the order of
+  old and new cases must carry no information. Data that arrive over
+  time often break this
+- **It holds on average.** The range can be right 97% of the time for
+  one group and 80% for another
+- **The simplest range has the same width for everyone,** however easy
+  or hard the case
+
+Much of the research since has gone into versions that deal with these.
+`predictset` puts the main ones behind functions that work in much the
+same way, for numbers (a prediction interval) and for categories (a
+prediction set), with tools to check the result.
+
+## How is this different from what already exists?
+
+By hand, the simplest version takes a few lines:
+
+``` r
+
+# Without predictset
+half   <- sample(nrow(x), nrow(x) / 2)
+fit    <- lm(y ~ ., data = data.frame(x, y)[half, ])
+errors <- abs(y[-half] - predict(fit, x[-half, ]))
+margin <- sort(errors)[ceiling((length(errors) + 1) * 0.90)]
+point  <- predict(fit, x_new)
+range  <- data.frame(lower = point - margin, upper = point + margin)
+
+# With predictset
+range <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
+```
+
+The package earns its place in the versions that come after: ranges that
+fit the case, coverage within each group, sets of categories, data in
+time order. Here it is beside three that cover part of the same ground:
+
+|  | **predictset** | [probably](https://probably.tidymodels.org/) | [conformalInference](https://github.com/ryantibs/conformal) | [MAPIE](https://github.com/scikit-learn-contrib/MAPIE) |
+|----|----|----|----|----|
+| Language | R | R | R | Python |
+| Where to get it | CRAN | CRAN | GitHub | PyPI |
+| Works with | Any model | tidymodels | Any model | Any scikit-learn style model |
+| Sets of categories | Yes | No | No | Yes |
+| Small samples: CV+ or Jackknife+ | Both | CV+ | Jackknife+ | Both |
+| Range fitted to the case, from quantile regression | Yes | Yes | No | Yes |
+| Coverage within each group | Yes | No | No | Yes, by another method |
+| New cases that differ from the old | Yes | No | Yes | No |
+| Data in time order | Yes | No | No | Yes |
+
+Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you
+work in tidymodels and predict numbers, probably will fit your code
+better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges
+and sets for the models it trains itself, and
+[pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges
+for any model. For forecasts several steps ahead, see
+[conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
 
 ## Installation
 
 ``` r
 
-# From CRAN
 install.packages("predictset")
 
-# The corrected version, from GitHub
+# Or install the development version from GitHub
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/predictset")
 ```
 
-## What is conformal prediction?
+**This page describes the development version. The version on CRAN,
+0.4.0, has faults that change results.** The ones most likely to matter:
+fitted models could be refitted with other settings, models with a log
+link were predicted on the wrong scale, and prediction sets from tree
+models could cover too little. The [change
+log](https://charlescoverdale.github.io/predictset/news/) lists them
+all.
 
-A model gives a point prediction: one number, or one class. Conformal
-prediction measures the model’s errors on data it has not seen and turns
-them into a range. For a target of 90%, the range contains the true
-value at least 90% of the time, whatever the model and whatever the
-distribution of the data.
+## Examples
 
-The guarantee holds in finite samples and is an average over calibration
-samples and new cases. The main requirement is that calibration and new
-data are exchangeable, roughly that they are drawn from the same
-distribution. A poor model still gets valid intervals, but wide ones.
+The data come with R or with
+[wooldridge](https://CRAN.R-project.org/package=wooldridge), the data
+package for the econometrics textbook.
 
-## Regression
+### 1. What will this person earn?
 
 ``` r
 
 library(predictset)
 
-set.seed(42)
-n <- 500
-x <- matrix(rnorm(n * 5), ncol = 5)
-y <- x[, 1] * 2 + x[, 2] + rnorm(n)
-x_new <- matrix(rnorm(500 * 5), ncol = 5)
-y_new <- x_new[, 1] * 2 + x_new[, 2] + rnorm(500)  # true values, to check against
+# Weekly pay, years of schooling and years of experience, from the 2000 US census
+data("census2000", package = "wooldridge")
+pay    <- exp(census2000$lweekinc)
+person <- census2000[c("educ", "exper")]
 
-result <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
-result
+# Hold back some people, to check the ranges against later
+set.seed(42)
+new <- sample(nrow(person), 9501)
+
+model <- y ~ educ + exper + I(exper^2)
+one_width <- conformal_split(person[-new, ], pay[-new], model = model,
+                         x_new = person[new, ], alpha = 0.10, seed = 1)
+one_width
 #> 
 #> -- Conformal Prediction Intervals (Split Conformal) ----------------------------
 #> * Coverage target: 90%
-#> * Training: 250 | Calibration: 250 | Predictions: 500
-#> * Conformal quantile: 1.8763
-#> * Median interval width: 3.7526
+#> * Training: 10000 | Calibration: 10000 | Predictions: 9501
+#> * Conformal quantile: 905.5268
+#> * Median interval width: 1811.0536
 
-head(data.frame(pred = result$pred, lower = result$lower, upper = result$upper), 3)
-#>        pred     lower      upper
-#> 1 -1.061689 -2.937980  0.8146014
-#> 2 -2.872889 -4.749180 -0.9965989
-#> 3 -0.890400 -2.766691  0.9858906
-
-# Close to 90%, above or below by chance
-coverage(result, y_new)
-#> [1] 0.928
-
-# Predict for more data later, without fitting again
-predict(result, newdata = matrix(rnorm(2 * 5), ncol = 5))
-#>         pred     lower     upper
-#> 1 -1.0897108 -2.966001 0.7865798
-#> 2  0.3910777 -1.485213 2.2673683
+coverage(one_width, pay[new])
+#> [1] 0.9037996
 ```
 
-## Classification
+`alpha = 0.10` asks for a range that is right 90% of the time, and it
+was right for 90.4 per cent of people the model had not seen. Here are
+two of them, each with ten years of experience. One has 12 years of
+schooling, up to the end of high school, and one has 16, as for a
+degree:
 
 ``` r
 
-set.seed(42)
-n <- 400
-xc <- matrix(rnorm(n * 4), ncol = 4)
-yc <- factor(ifelse(xc[, 1] + xc[, 2] + rnorm(n) > 0, "A", "B"))
-xc_new <- matrix(rnorm(50 * 4), ncol = 4)
-
-# A formula fits a logistic regression when there are two classes
-sets <- conformal_aps(xc, yc, model = y ~ ., x_new = xc_new, alpha = 0.10, seed = 1)
-sets$sets[1:3]
-#> [[1]]
-#> [1] "A"
-#> 
-#> [[2]]
-#> [1] "A" "B"
-#> 
-#> [[3]]
-#> [1] "B"
-table(set_size(sets))
-#> 
-#>  1  2 
-#> 36 14
+two <- data.frame(educ = c(12, 16), exper = 10)
+predict(one_width, two)
+#>        pred     lower    upper
+#> 1  564.9076 -340.6192 1470.434
+#> 2 1235.4197  329.8929 2140.946
 ```
 
-With more than two classes, give a model that returns one probability
-per class through
-[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md).
+The range is right on average, but not yet useful. It has the same width
+for both, and for the first it starts below zero.
 
-APS and RAPS use random numbers, as published, so pass `seed` for the
-same sets each time. `randomize = FALSE` avoids them, at the cost of
-larger sets. An empty set is replaced by the most probable class unless
-`allow_empty = TRUE`.
-
-## Three ways to give a model
-
-**A formula** fits [`lm()`](https://rdrr.io/r/stats/lm.html), or a
-logistic [`glm()`](https://rdrr.io/r/stats/glm.html) for two classes.
-
-**A fitted model** that keeps its formula and call:
+### 2. Is it right for everyone?
 
 ``` r
 
-fit <- lm(y ~ X1 + X2, data = data.frame(y = y, x))
-colnames(x) <- colnames(x_new) <- paste0("X", 1:5)
-result <- conformal_split(x, y, model = fit, x_new = x_new)
+group <- cut(person$educ, c(0, 12, 15, 16), labels = c("School", "Some college", "Degree"))
+coverage_by_group(one_width, pay[new], group[new])
+#>          group  coverage    n target
+#> 1       School 0.9635485 4554    0.9
+#> 2 Some college 0.9197985 2581    0.9
+#> 3       Degree 0.7713440 2366    0.9
 ```
 
-Conformal prediction has to fit the model again on part of the data, so
-the object you pass is a template. Its formula and settings are kept,
-and models with a link function (`glm`,
-[`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html),
-[`MASS::glm.nb`](https://rdrr.io/pkg/MASS/man/glm.nb.html)) are
-predicted on the scale of the response. Write settings in the call as
-values, not variables: the refit reads the call again, and predictset
-warns when it finds a variable it cannot check. A transformed response,
-such as `log(y) ~ x`, is an error. So is a model that cannot be
-refitted.
-
-**Anything else**, through a function that trains and a function that
-predicts:
+No. It is right for 96 per cent of people who stopped at school and 77
+per cent of people with a degree, whose pay varies more. The 90% was an
+average over everyone.
+[`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md)
+measures the errors within each group, so that the guarantee holds in
+each:
 
 ``` r
 
-boosted <- make_model(
-  train_fun = function(x, y) {
-    xgboost::xgb.train(list(objective = "reg:squarederror", max_depth = 2),
-                       xgboost::xgb.DMatrix(x, label = y), nrounds = 50)
-  },
-  predict_fun = function(object, x_new) predict(object, xgboost::xgb.DMatrix(x_new)),
-  type = "regression"
-)
-conformal_split(x, y, model = boosted, x_new = x_new, seed = 1)
-#> 
-#> -- Conformal Prediction Intervals (Split Conformal) ----------------------------
-#> * Coverage target: 90%
-#> * Training: 250 | Calibration: 250 | Predictions: 500
-#> * Conformal quantile: 2.0849
-#> * Median interval width: 4.1698
+by_group <- conformal_mondrian(person[-new, ], pay[-new], model = model, x_new = person[new, ],
+                               groups = group[-new], groups_new = group[new], seed = 1)
+coverage_by_group(by_group, pay[new], group[new])
+#>          group  coverage    n target
+#> 1       School 0.8998682 4554    0.9
+#> 2 Some college 0.9012011 2581    0.9
+#> 3       Degree 0.8998309 2366    0.9
 ```
 
-## Choosing a method
+### 3. Can the range fit the person?
 
-| Situation | Method | Why |
-|----|----|----|
-| Regression, by default | [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md) | Fast: one model fit |
-| Small sample | [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md) or [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)\* | Uses every row for training and calibration |
-| Noise that varies with the predictors | `conformal_split(score_type = "normalized")` or [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) | Width follows the noise |
-| Classification, by default | [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | Larger sets for harder cases |
-| Many classes | [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | Penalises long lists |
-| Coverage needed in each group | [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md), [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | A quantile for each group |
-| Test predictors distributed differently from training | [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Reweights the calibration data |
-| Data that arrive in order | [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)\*\* | Adjusts as it goes |
-
-\*Both have a weaker guarantee than split conformal’s 1-α (Barber et
-al. 2021). For Jackknife+ it is 1-2α (Theorem 1). For CV+ with K equal
-folds it is a little lower, 1-2α-min{2(1-1/K)/(n/K+1), (1-K/n)/(K+1)}
-(Theorem 4): 0.718 rather than 0.80 at α = 0.10 with 10 folds and 100
-observations. In practice coverage is typically near 1-α. The basic
-jackknife, `plus = FALSE`, has no guarantee.
-
-\*\*The guarantee is for the average over a long run, not for each step.
-
-## Functions
-
-| Function | Type | Method | Reference |
-|----|----|----|----|
-| [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md) | Regression | Split conformal | [Lei et al. (2018)](https://doi.org/10.1080/01621459.2017.1307116) |
-| [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md) | Regression | CV+ | [Barber et al. (2021)](https://doi.org/10.1214/20-AOS1965) |
-| [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md) | Regression | Jackknife+ (or basic jackknife) | [Barber et al. (2021)](https://doi.org/10.1214/20-AOS1965) |
-| [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) | Regression | Conformalized Quantile Regression | [Romano et al. (2019)](https://arxiv.org/abs/1905.03222) |
-| [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md) | Regression | Mondrian (group-conditional) | [Vovk et al. (2005)](https://doi.org/10.1007/b106715) |
-| [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | Regression | Weighted conformal (covariate shift) | [Tibshirani et al. (2019)](https://arxiv.org/abs/1904.06019) |
-| [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | Classification | Adaptive Prediction Sets | [Romano, Sesia & Candes (2020)](https://arxiv.org/abs/2006.02544) |
-| [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | Classification | Regularized APS | [Angelopoulos et al. (2021)](https://arxiv.org/abs/2009.14193) |
-| [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) | Classification | Least Ambiguous Classifier | [Sadinle, Lei & Wasserman (2019)](https://doi.org/10.1080/01621459.2017.1395341) |
-| [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md) | Classification | The same as [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) |  |
-| [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | Classification | Mondrian (group-conditional) LAC | [Vovk et al. (2005)](https://doi.org/10.1007/b106715) |
-| [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md) | Sequential | Adaptive Conformal Inference | [Gibbs & Candes (2021)](https://arxiv.org/abs/2106.00170) |
-| [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md) | Diagnostic | Empirical coverage rate |  |
-| [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md) | Diagnostic | Coverage within subgroups |  |
-| [`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md) | Diagnostic | Coverage by prediction quantile bin |  |
-| [`interval_width()`](https://charlescoverdale.github.io/predictset/reference/interval_width.md) | Diagnostic | Width of prediction intervals |  |
-| [`set_size()`](https://charlescoverdale.github.io/predictset/reference/set_size.md) | Diagnostic | Size of prediction sets |  |
-| [`conformal_pvalue()`](https://charlescoverdale.github.io/predictset/reference/conformal_pvalue.md) | Diagnostic | Conformal p-values |  |
-| [`conformal_compare()`](https://charlescoverdale.github.io/predictset/reference/conformal_compare.md) | Diagnostic | Compare multiple methods |  |
-| [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md) | Utility | Wrap custom train/predict functions |  |
-
-## More examples
-
-### Noise that varies: normalised intervals
-
-Plain split conformal gives every case the same width: too wide where
-there is little noise, too narrow where there is much. The normalised
-version scales each interval by an estimate of the noise.
-
-``` r
-
-set.seed(42)
-x <- matrix(runif(500, 0, 10), ncol = 1)
-y <- 2 * x[, 1] + rnorm(500, sd = 0.5 + 0.3 * x[, 1])  # noise grows with x
-x_new <- matrix(seq(0, 10, length.out = 100), ncol = 1)
-
-result <- conformal_split(x, y, model = y ~ ., x_new = x_new,
-                          score_type = "normalized", seed = 1)
-
-plot(x_new, result$pred, type = "l", ylim = range(result$lower, result$upper),
-     xlab = "x", ylab = "Prediction and 90% interval")
-lines(x_new, result$lower, lty = 2)
-lines(x_new, result$upper, lty = 2)
-```
-
-![Prediction intervals against x: narrow near x = 0 and wide near x =
-10.](reference/figures/README-normalised-1.png)
-
-The default estimate of the noise is a straight line. Where it falls to
-zero or below, predictset warns and uses a tenth of the average.
-Coverage still holds, but a `scale_model` of your own, or
-[`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md),
-will suit such data better.
-
-### Quantile regression
-
-CQR starts from two models, one for a low quantile and one for a high
-one, and moves them until they cover.
+Conformalized quantile regression starts from two models, one for a low
+guess and one for a high one, then moves both until the range between
+them is right often enough.
+[`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
+wraps any model that can be fitted and can predict. Here it is quantile
+regression from the package `quantreg`:
 
 ``` r
 
 quantile_model <- function(tau) {
   make_model(
-    train_fun = function(x, y) quantreg::rq(y ~ ., tau = tau, data = data.frame(y = y, x)),
+    train_fun   = function(x, y) quantreg::rq(y ~ educ * exper + I(exper^2), tau = tau, data = data.frame(x, y)),
     predict_fun = function(object, x_new) predict(object, as.data.frame(x_new)),
     type = "regression"
   )
 }
-colnames(x) <- colnames(x_new) <- "X1"
-result <- conformal_cqr(x, y, quantile_model(0.05), quantile_model(0.95),
-                        x_new = x_new, seed = 1)
-range(interval_width(result))
-#> [1]  0.632335 12.461757
+own_width <- conformal_cqr(person[-new, ], pay[-new], quantile_model(0.05), quantile_model(0.95),
+                        x_new = person[new, ], alpha = 0.10, seed = 1)
+coverage(own_width, pay[new])
+#> [1] 0.8983265
+predict(own_width, two)
+#>        pred    lower    upper
+#> 1  717.0967 223.8245 1210.369
+#> 2 1315.2474 342.0566 2288.438
 ```
 
-### Coverage in each group
+![Two charts of weekly pay against years of experience, for people who
+left after high school and for people with a degree. The range with one
+width for everyone is too wide for the first and too narrow for the
+second. The fitted range widens with experience. It is mostly narrower
+for the first and wider for the
+second.](reference/figures/README-earnings-1.png)
 
-The usual guarantee is an average over everyone, and can hide a group
-with too little coverage. Mondrian conformal finds a quantile for each
-group.
+The two ranges are right about equally often, but the fitted one is
+narrower where pay is predictable and wider where it is not. Nobody is
+offered negative pay. (Each panel shows 700 of the people held back. 6
+of the 1,400 earn more than USD 6,500 and are off the chart.)
+
+### 4. What if the answer is yes or no?
+
+For categories, the range becomes a set: every answer that cannot be
+ruled out. Here are decisions on mortgage applications, from another
+data set in the textbook. Which could be called from the figures alone?
 
 ``` r
 
+data("loanapp", package = "wooldridge")
+keep <- c("obrat", "loanprc", "unem", "pubrec", "mortlat1", "mortlat2", "chist", "sch")
+loans <- na.omit(loanapp[c("approve", keep)])
+decision <- factor(loans$approve, levels = 1:0, labels = c("approve", "reject"))
+
 set.seed(42)
-draw <- function(n) {
-  x <- matrix(rnorm(n * 3), ncol = 3)
-  group <- ifelse(x[, 1] > 0, "high", "low")
-  list(x = x, group = group,
-       y = x[, 1] * 2 + ifelse(group == "high", 3, 0.5) * rnorm(n))
-}
-train <- draw(1000)
-test <- draw(1000)
+new_loan <- sample(nrow(loans), 700)
 
-pooled <- conformal_split(train$x, train$y, model = y ~ ., x_new = test$x, seed = 1)
-coverage_by_group(pooled, test$y, test$group)
-#>   group  coverage   n target
-#> 1  high 0.8203593 501    0.9
-#> 2   low 1.0000000 499    0.9
+# A formula fits a logistic regression when there are two answers
+sets <- conformal_aps(loans[-new_loan, keep], decision[-new_loan], model = y ~ .,
+                      x_new = loans[new_loan, keep], alpha = 0.05, seed = 1)
+coverage(sets, decision[new_loan])
+#> [1] 0.9542857
 
-by_group <- conformal_mondrian(train$x, train$y, model = y ~ ., x_new = test$x,
-                               groups = train$group, groups_new = test$group, seed = 1)
-coverage_by_group(by_group, test$y, test$group)
-#>   group  coverage   n target
-#> 1  high 0.8782435 501    0.9
-#> 2   low 0.8797595 499    0.9
+answer <- vapply(sets$sets, function(s) paste(sort(s), collapse = " or "), "")
+table(answer, decision = decision[new_loan])
+#>                    decision
+#> answer              approve reject
+#>   approve               396     30
+#>   approve or reject     216     51
+#>   reject                  2      5
 ```
 
-### Covariate shift
+The model settles most cases, and for 38 per cent it says “approve or
+reject”, which means a person should look. The average hides something
+here too. Rejections are rare, and 35 per cent of the applications that
+were rejected got the answer “approve”. Always check the group you care
+about.
 
-When the new data have predictors distributed differently from the
-training data,
-[`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
-reweights the calibration data. The weight is the likelihood ratio of
-new to training predictors, over every predictor that shifts. Here only
-the first does:
+### 5. What if the world changes?
+
+The guarantee needs new cases to be like old ones, and markets do not
+oblige. Suppose you want a range for tomorrow’s move in the FTSE 100,
+and your forecast is no change. Adaptive conformal inference widens the
+range after a miss and narrows it after a hit:
 
 ``` r
 
-set.seed(42)
-x <- matrix(rnorm(1000 * 3), ncol = 3)
-y <- x[, 1] * 2 + exp(0.6 * x[, 1]) * rnorm(1000)
-x_new <- cbind(rnorm(1000, mean = 1), matrix(rnorm(1000 * 2), ncol = 2))
-y_new <- x_new[, 1] * 2 + exp(0.6 * x_new[, 1]) * rnorm(1000)
+move <- 100 * diff(log(EuStockMarkets[, "FTSE"]))
+year <- floor(time(move) + 1e-6)
 
-ratio <- function(x) dnorm(x[, 1], mean = 1) / dnorm(x[, 1], mean = 0)
-weighted <- conformal_weighted(x, y, model = y ~ ., x_new = x_new,
-                               weights = ratio(x), weights_new = ratio(x_new), seed = 1)
-unweighted <- conformal_split(x, y, model = y ~ ., x_new = x_new, seed = 1)
+adaptive <- conformal_aci(y_pred = 0 * move, y_true = move, alpha = 0.10, gamma = 0.02)
 
-c(unweighted = coverage(unweighted, y_new), weighted = coverage(weighted, y_new))
-#> unweighted   weighted 
-#>      0.766      0.882
+# The same without adapting: the range that held 90% of all earlier moves
+static <- conformal_aci(y_pred = 0 * move, y_true = move, alpha = 0.10, gamma = 1e-9)
+
+round(100 * rbind(static   = tapply(static$covered, year, mean),
+                  adaptive = tapply(adaptive$covered, year, mean)), 1)
+#>          1991 1992 1993 1994 1995 1996 1997 1998
+#> static   86.9 88.1 94.2 84.2 95.0 96.2 80.4 79.3
+#> adaptive 88.5 90.8 90.8 88.8 91.5 90.0 86.9 90.5
 ```
 
-A new case far outside the training data gets the whole line, because
-nothing in the calibration data can say how large the error is there.
+![Daily moves in the FTSE 100 from 1991 to 1998 with a range for each
+day. The range narrows in the calm years of the middle 1990s and widens
+from 1997.](reference/figures/README-ftse-1.png)
 
-### Data that arrive in order
+Over the calm years the static range learned to be too narrow, and in
+1998 it was right 79 per cent of the time. The adaptive one was right 91
+per cent. Its promise is about the long run, not any one day. (On 20 of
+the 1,859 days it was too early, or there had been too many misses, for
+any finite range. Those days have no bar.)
 
-Adaptive conformal inference widens the intervals after a miss and
-narrows them after a hit.
+## Functions
 
-``` r
+### Ranges for numbers
 
-set.seed(42)
-n <- 500
-y_true <- cumsum(rnorm(n, sd = 0.1)) + rnorm(n)  # a drifting series
-y_pred <- c(0, y_true[-n])                       # the last value as the forecast
+| Function | Use it when | Method |
+|----|----|----|
+| [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md) | You want a fast default: one model fit. `score_type = "normalized"` lets the width vary | Split conformal |
+| [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) | The spread differs from case to case | Conformalized quantile regression |
+| [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md) | The range must be right within each group | Mondrian |
+| [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md) | The sample is too small to set half aside. Fits the model once per fold | CV+ |
+| [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md) | As above, for very small samples. Fits the model once per row | Jackknife+ |
+| [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md) | New cases have different characteristics from old ones, and you can say by how much | Weighted conformal |
+| [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md) | Data arrive in order | Adaptive conformal inference |
 
-result <- conformal_aci(y_pred, y_true, alpha = 0.10, gamma = 0.01)
-result
-#> 
-#> -- Adaptive Conformal Inference ------------------------------------------------
-#> * Target coverage: 90%
-#> * Observations: 500
-#> * Learning rate (gamma): 0.01
-#> * Empirical coverage: 89%
-#> * Alpha range: [0.049, 0.161]
-plot(result)
-#> Steps not drawn: 9 where the interval is the whole line.
-```
+### Sets of categories
 
-![Intervals for 500 steps above the adaptive alpha, which moves around
-0.1.](reference/figures/README-aci-1.png)
+| Function | Use it when | Method |
+|----|----|----|
+| [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | You want a default: larger sets for harder cases | Adaptive prediction sets |
+| [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | There are many categories and sets get too long | Regularised adaptive prediction sets |
+| [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) | You want the smallest sets on average | Least ambiguous classifier |
+| [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md) | The same as [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) |  |
+| [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | The set must be right within each group | Mondrian |
 
-For forecasts several steps ahead see
-[conformalForecast](https://CRAN.R-project.org/package=conformalForecast),
-and for more online methods
-[AdaptiveConformal](https://github.com/herbps10/AdaptiveConformal)
-(GitHub).
+### Checking the result
 
-### Comparing methods and checking results
+| Function | Description |
+|----|----|
+| [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md) | How often the range or set held the true answer |
+| [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md) | The same within each group |
+| [`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md) | The same for low, middle and high predictions |
+| [`interval_width()`](https://charlescoverdale.github.io/predictset/reference/interval_width.md) | Width of each range |
+| [`set_size()`](https://charlescoverdale.github.io/predictset/reference/set_size.md) | Number of categories in each set |
+| [`conformal_compare()`](https://charlescoverdale.github.io/predictset/reference/conformal_compare.md) | Several methods on the same data |
+| [`conformal_pvalue()`](https://charlescoverdale.github.io/predictset/reference/conformal_pvalue.md) | How unusual a new case is, as a p-value |
 
-``` r
+### Models
 
-set.seed(42)
-x <- matrix(rnorm(60 * 4), ncol = 4)
-y <- x[, 1] * 2 + rnorm(60)
-x_new <- matrix(rnorm(500 * 4), ncol = 4)
-y_new <- x_new[, 1] * 2 + rnorm(500)
+| Function | Description |
+|----|----|
+| [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md) | Wraps any model, from two functions: one that fits and one that predicts |
 
-conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
-                  methods = c("split", "cv", "jackknife"), seed = 1)
-#> 
-#> -- Conformal Method Comparison -------------------------------------------------
-#> 
-#> * split: coverage = 0.938, mean width = 4.148, time = 0.001s
-#> * cv: coverage = 0.906, mean width = 3.67, time = 0.03s
-#> * jackknife: coverage = 0.904, mean width = 3.676, time = 0.071s
+Ranges and sets have [`print()`](https://rdrr.io/r/base/print.html) and
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods, and
+all but those from
+[`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
+have [`predict()`](https://rdrr.io/r/stats/predict.html) and
+[`summary()`](https://rdrr.io/r/base/summary.html) methods too. The
+[guide](https://charlescoverdale.github.io/predictset/articles/predictset.html)
+shows more, including a random forest.
 
-result <- conformal_split(x, y, model = y ~ ., x_new = x_new, seed = 1)
-coverage_by_bin(result, y_new, bins = 4)
-#>   bin coverage   n mean_width
-#> 1   1    0.928 125   4.147744
-#> 2   2    0.984 125   4.147744
-#> 3   3    0.920 125   4.147744
-#> 4   4    0.920 125   4.147744
-```
+### Good to know
 
-One data set does not rank methods: with another seed the order can
-change. Average over many before choosing one for its width.
+- **Three ways to give a model.** A formula fits a linear regression, or
+  a logistic one for two categories. A fitted model works if it keeps
+  its formula and call (`lm`, `glm`, `ranger`). Anything else, such as
+  xgboost, goes through
+  [`make_model()`](https://charlescoverdale.github.io/predictset/reference/make_model.md)
+- **A fitted model is a template.** It is fitted again on part of the
+  data. Write its settings as values and not as variables, because the
+  call is read again. A transformed outcome, such as `log(y) ~ x`, is an
+  error: transform `y` first
+- **Small samples can give an endless range, on purpose.** With fewer
+  than 9 cases to measure errors on, no finite range can promise 90%, so
+  the answer is `Inf`. The same goes for each group in the Mondrian
+  methods
+- **CV+ and Jackknife+ promise less on paper.** At `alpha = 0.10` the
+  guarantee is 80% for Jackknife+ and a little lower for CV+. In
+  practice both are usually near 90%
+- **One sample can land below the target.** 90% is an average over many
+  samples. One data set does not rank methods either
+- **Predictors must be numbers.** Turn categories into columns first,
+  for example with `model.matrix(~ . - 1, data = x)`. When old and new
+  data both have column names, columns are matched by name
+- **APS and RAPS use random numbers,** as published. Pass `seed` to get
+  the same sets again
 
-Coverage well below target usually means that the new data are not like
-the calibration data. Coverage well above it means intervals wider than
-they need to be.
-[`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md)
-and
-[`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md)
-show where. For outlier detection,
-[`conformal_pvalue()`](https://charlescoverdale.github.io/predictset/reference/conformal_pvalue.md)
-turns scores into p-values.
+## Academic references
 
-## Limitations
+- Angelopoulos, A. N. and Bates, S. (2023). Conformal prediction: a
+  gentle introduction. *Foundations and Trends in Machine Learning*,
+  16(4), 494-591.
+  [doi:10.1561/2200000101](https://doi.org/10.1561/2200000101). The
+  place to start: a hands-on introduction with worked examples.
+- Lei, J., G’Sell, M., Rinaldo, A., Tibshirani, R. J. and Wasserman, L.
+  (2018). Distribution-free predictive inference for regression.
+  *Journal of the American Statistical Association*, 113(523),
+  1094-1111.
+  [doi:10.1080/01621459.2017.1307116](https://doi.org/10.1080/01621459.2017.1307116).
+  The method behind
+  [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md).
+- Romano, Y., Patterson, E. and Candès, E. J. (2019). Conformalized
+  quantile regression. *Advances in Neural Information Processing
+  Systems*, 32. [arXiv:1905.03222](https://arxiv.org/abs/1905.03222).
+  The method behind
+  [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md).
+- Gibbs, I. and Candès, E. J. (2021). Adaptive conformal inference under
+  distribution shift. *Advances in Neural Information Processing
+  Systems*, 34. [arXiv:2106.00170](https://arxiv.org/abs/2106.00170).
+  The method behind
+  [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md).
 
-- **Small samples give unbounded intervals, by design.** With fewer than
-  9 calibration cases at `alpha = 0.10`, no finite interval has the
-  guarantee, so predictset returns `Inf`. The same holds for each group
-  in the Mondrian methods.
-- **Split methods train on half the data.** Jackknife+ and CV+ use all
-  of it, but fit the model once per row or per fold.
-- **Time series need care.** Observations in order are not exchangeable.
-  Only
-  [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
-  is meant for them.
-- **Classification needs probabilities.** Coverage holds whatever they
-  are, but sets are small only when the probabilities are good.
-- **Predictors must be numeric.** Encode factors first, for example with
-  `stats::model.matrix(~ . - 1, data = x)`. When `x` and `x_new` both
-  have column names they are matched by name, otherwise by position.
-
-## How does it compare with other packages?
-
-|  | **predictset** | [probably](https://probably.tidymodels.org/) | [conformalInference](https://github.com/ryantibs/conformal) | [MAPIE](https://mapie.readthedocs.io/) |
-|----|----|----|----|----|
-| Language | R | R | R | Python |
-| Classification | Yes | No | No | Yes |
-| Models | Any | tidymodels | Any | Any |
-| On CRAN | Yes | Yes | No | Not applicable |
-| Jackknife+ / CV+ | Both | CV+ | Jackknife+ | Both |
-| Conformalized quantile regression | Yes | Yes | No | Yes |
-| Group-conditional (Mondrian) | Yes | No | No | Another method |
-| Weighted, for covariate shift | Yes | No | Yes | No |
-| Adaptive, for data in order | Yes | No | No | Yes |
-
-Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you
-work in tidymodels and need regression intervals only, probably fits
-your workflow better.
-
-## References
-
-- **Vovk, Gammerman, Shafer (2005)**. [*Algorithmic Learning in a Random
-  World*](https://doi.org/10.1007/b106715). Springer. The foundational
-  book introducing conformal prediction.
-- **Lei, G’Sell, Rinaldo, Tibshirani, Wasserman (2018)**.
-  [Distribution-free predictive inference for
-  regression](https://doi.org/10.1080/01621459.2017.1307116). *Journal
-  of the American Statistical Association*, 113(523), 1094–1111.
-  Formalises split conformal prediction.
-- **Barber, Candes, Ramdas, Tibshirani (2021)**. [Predictive inference
-  with the Jackknife+](https://doi.org/10.1214/20-AOS1965). *Annals of
-  Statistics*, 49(1), 486–507. Introduces Jackknife+ and CV+, which
-  avoid the efficiency loss from data splitting.
-- **Romano, Patterson, Candes (2019)**. [Conformalized quantile
-  regression](https://arxiv.org/abs/1905.03222). *NeurIPS 2019*.
-  Combines quantile regression with conformal calibration for adaptive
-  intervals.
-- **Romano, Sesia, Candes (2020)**. [Classification with valid and
-  adaptive coverage](https://arxiv.org/abs/2006.02544). *NeurIPS 2020*.
-  Introduces Adaptive Prediction Sets (APS) for classification.
-- **Angelopoulos, Bates, Malik, Jordan (2021)**. [Uncertainty sets for
-  image classifiers using conformal
-  prediction](https://arxiv.org/abs/2009.14193). *ICLR 2021*. Introduces
-  Regularized APS (RAPS) to reduce set sizes.
-- **Sadinle, Lei, Wasserman (2019)**. [Least ambiguous set-valued
-  classifiers with bounded error
-  levels](https://doi.org/10.1080/01621459.2017.1395341). *Journal of
-  the American Statistical Association*, 114(525), 223–234. The LAC
-  method for classification.
-- **Tibshirani, Barber, Candes, Ramdas (2019)**. [Conformal prediction
-  under covariate shift](https://arxiv.org/abs/1904.06019). *NeurIPS
-  2019*. Weighted conformal prediction for distribution shift.
-- **Gibbs, Candes (2021)**. [Adaptive conformal inference under
-  distribution shift](https://arxiv.org/abs/2106.00170). *NeurIPS 2021*.
-  Online alpha adjustment for sequential prediction.
-
-For an introduction see Angelopoulos and Bates (2023), [A gentle
-introduction to conformal prediction and distribution-free uncertainty
-quantification](https://arxiv.org/abs/2107.07511).
+The help page of each function names the paper it follows.
 
 ## Related packages
 
-| Package | Description |
+| Package | What it adds |
 |----|----|
-| [`nowcast`](https://github.com/charlescoverdale/nowcast) | Economic nowcasting (pairs with predictset for prediction intervals) |
-| [`ivcheck`](https://github.com/charlescoverdale/ivcheck) | IV diagnostics and LATE-assumption falsification |
-| [`mpshock`](https://github.com/charlescoverdale/mpshock) | Monetary policy shock series |
-| [`inflationkit`](https://github.com/charlescoverdale/inflationkit) | Inflation analysis and forecast evaluation |
-| [`probably`](https://probably.tidymodels.org/) | Conformal regression within the tidymodels ecosystem |
-| [`conformalInference`](https://github.com/ryantibs/conformal) | Research code by Tibshirani et al. (2019, GitHub only) |
-| [`evaluatellm`](https://github.com/charlescoverdale/evaluatellm) | Statistical inference for LLM evaluations (clustered SEs, paired comparisons, prediction-powered inference) |
+| [probably](https://probably.tidymodels.org/) | Conformal intervals inside tidymodels |
+| [conformalForecast](https://CRAN.R-project.org/package=conformalForecast) | Conformal prediction for forecasts several steps ahead |
+| [quantreg](https://CRAN.R-project.org/package=quantreg) | Quantile regression, to use with [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md) |
+| [nowcast](https://github.com/charlescoverdale/nowcast) | Estimates of the current quarter from monthly data |
+| [evaluatellm](https://github.com/charlescoverdale/evaluatellm) | Standard errors and comparisons for tests of language models |
+| [ivcheck](https://github.com/charlescoverdale/ivcheck) | Tests of whether an instrument is valid |
 
-## Issues
+## Licence
 
-Found a bug or have a feature request? Please [open an
-issue](https://github.com/charlescoverdale/predictset/issues) on GitHub.
+MIT. The examples use data from the
+[wooldridge](https://CRAN.R-project.org/package=wooldridge) package and
+`EuStockMarkets` from R itself.
+
+Please report problems at [GitHub
+Issues](https://github.com/charlescoverdale/predictset/issues).
+
+## Keywords
+
+conformal prediction, prediction intervals, prediction sets,
+uncertainty, coverage guarantee, distribution-free, quantile regression,
+machine learning, forecasting
 
 # Package index
 

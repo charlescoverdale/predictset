@@ -78,6 +78,7 @@ quantiles).
 
 Vovk, V., Gammerman, A. and Shafer, G. (2005). *Algorithmic Learning in
 a Random World*. Springer.
+[doi:10.1007/b106715](https://doi.org/10.1007/b106715)
 
 ## See also
 

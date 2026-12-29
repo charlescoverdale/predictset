@@ -210,6 +210,9 @@ each one:</p>
 <span><span class="co">#&gt;   group  coverage   n target</span></span>
 <span><span class="co">#&gt; 1  high 0.8682635 501    0.9</span></span>
 <span><span class="co">#&gt; 2   low 0.9158317 499    0.9</span></span></code></pre></div>
+<p>This is one sample, so the noisy group comes out a little below 90%,
+at 87%, and the other a little above, at 92%. Over many samples each
+averages at least 90%.</p>
 <p>Each group needs enough calibration cases of its own: at least 9 at
 <code>alpha = 0.10</code>. Below that its intervals are unbounded, with
 a warning.</p>
@@ -241,7 +244,7 @@ data:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Conformal Method Comparison</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">split</span>: coverage = <span style="color: #0000BB;">0.91</span>, mean width = <span style="color: #0000BB;">7.871</span>, time = <span style="color: #0000BB;">0.002</span>s</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.896</span>, mean width = <span style="color: #0000BB;">7.34</span>, time = <span style="color: #0000BB;">0.194</span>s</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="font-weight: bold;">cv</span>: coverage = <span style="color: #0000BB;">0.896</span>, mean width = <span style="color: #0000BB;">7.34</span>, time = <span style="color: #0000BB;">0.208</span>s</span></span></code></pre></div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
