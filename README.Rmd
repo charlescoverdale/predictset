@@ -9,6 +9,9 @@ output:
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-", dpi = 150, fig.width = 8, fig.height = 4)
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(cli.num_colors = 1L, cli.unicode = FALSE, width = 80)
 fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
 pct <- function(x, d = 0) paste(fmt(100 * x, d), "per cent")
@@ -17,46 +20,32 @@ pct <- function(x, d = 0) paste(fmt(100 * x, d), "per cent")
 # predictset
 
 <!-- badges: start -->
-[![CRAN status](https://www.r-pkg.org/badges/version/predictset)](https://CRAN.R-project.org/package=predictset) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/predictset)](https://CRAN.R-project.org/package=predictset) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/predictset)](https://CRAN.R-project.org/package=predictset) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![CRAN status](https://www.r-pkg.org/badges/version/predictset)](https://CRAN.R-project.org/package=predictset) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/predictset)](https://CRAN.R-project.org/package=predictset) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/predictset)](https://CRAN.R-project.org/package=predictset) [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
-
-Put a range around any model's predictions, and know how often the range will be right.
-
-## A prediction is one number. How wrong could it be?
 
 ```{r, include = FALSE}
 library(predictset)
-data(census2000, package = "wooldridge")
-census <- data.frame(pay = exp(census2000$lweekinc), educ = census2000$educ, exper = census2000$exper)
-set.seed(42)
-new <- sample(nrow(census), 9501)
-textbook <- predict(lm(pay ~ educ + exper + I(exper^2), data = census[-new, ]), census[new, ],
-                    interval = "prediction", level = 0.90)
-tb_cover <- mean(census$pay[new] >= textbook[, "lwr"] & census$pay[new] <= textbook[, "upr"])
-tb_width <- median(textbook[, "upr"] - textbook[, "lwr"])
-grad <- predict(lm(pay ~ educ + exper + I(exper^2), data = census[-new, ]), data.frame(educ = 16, exper = 10))
-stopifnot(tb_cover > 0.95)
 ```
 
-Ask a model what an American graduate with ten years of experience earns, and it gives you one figure: about USD `r fmt(signif(grad, 2))` a week, on data from the 2000 census. It does not say whether to expect USD 1,100 to 1,300 or USD 100 to 3,000. For most decisions that is the part that matters.
+**This package is experimental.** The methods are published, but the field is new and the functions may change.
 
-The usual ways to get a range lean on assumptions. The textbook formula for a regression takes the errors to be bell-shaped, with the same spread for everyone. Pay is not like that. On these data, the textbook 90% range holds the true figure `r pct(tb_cover)` of the time: it is far too wide. Many machine learning models give no range at all.
+Put a range around the predictions of any model, with a guarantee of how often the range is right. The method is called conformal prediction.
 
-**Conformal prediction** gets the range from the model's own track record instead:
+## What is conformal prediction?
+
+Most models give one number for each prediction, and don't say how far off it might be. Conformal prediction works out a range from the errors that the model made on data it had not seen:
 
 1. Set aside part of the data, and fit the model on the rest
-2. See how far off the model is on the part it has not seen
-3. For a 90% range, find the error that 90% of those cases stay within, and add and subtract it from every new prediction
+2. Measure how far off the model is on the part it has not seen
+3. For a 90% range, find the error that 90% of those cases stay within, and add and subtract it from each new prediction
 
-That is all there is to the simplest version, and it comes with a guarantee. The range holds the true value at least 90% of the time, for any model and any shape of data, in small samples as well as large ones. A poor model still gets honest ranges. They are just wide.
+The range holds the true value at least 90% of the time, for any model and any shape of data. There are some limits:
 
-The catch is in what the guarantee asks for and what it leaves out:
+- New cases must be like the old ones. Data that arrive over time often break this
+- The guarantee holds on average. The range can be right more often for one group than for another
+- The simplest range has the same width for every case
 
-- **New cases must be like the old ones.** More exactly, the order of old and new cases must carry no information. Data that arrive over time often break this
-- **It holds on average.** The range can be right 97% of the time for one group and 80% for another
-- **The simplest range has the same width for everyone,** however easy or hard the case
-
-Much of the research since has gone into versions that deal with these. `predictset` puts the main ones behind functions that work in much the same way, for numbers (a prediction interval) and for categories (a prediction set), with tools to check the result.
+`predictset` has this method, and the main published versions that deal with those limits. It works for numbers, where the result is an interval, and for categories, where it is a set.
 
 ## How is this different from what already exists?
 
@@ -139,7 +128,6 @@ predict(one_width, two)
 ```{r, include = FALSE}
 f2 <- predict(one_width, two)
 stopifnot(f2$lower[1] < 0, diff(f2$upper - f2$lower) == 0 || abs(diff(f2$upper - f2$lower)) < 1e-8)
-stopifnot(median(interval_width(one_width)) < tb_width)
 ```
 
 The range is right on average, but not yet useful. It has the same width for both, and for the first it starts below zero.
@@ -187,28 +175,51 @@ coverage(own_width, pay[new])
 predict(own_width, two)
 ```
 
-```{r earnings, echo = FALSE, fig.height = 4.4, fig.alt = "Two charts of weekly pay against years of experience, for people who left after high school and for people with a degree. The range with one width for everyone is too wide for the first and too narrow for the second. The fitted range widens with experience. It is mostly narrower for the first and wider for the second."}
+```{r, include = FALSE}
 top <- 6500
-years <- 3:35
-par(mfrow = c(1, 2), mar = c(4, 4.8, 2.5, 0.5), mgp = c(3.5, 0.8, 0), las = 1, bty = "l")
-off <- 0
-for (e in c(12, 16)) {
+off <- sum(sapply(c(12, 16), function(e) {
   set.seed(1)
-  who <- new[person$educ[new] == e & person$exper[new] <= 35]
-  who <- sample(who, 700)
-  off <- off + sum(pay[who] > top)
-  a <- predict(one_width, data.frame(educ = e, exper = years))
-  b <- predict(own_width, data.frame(educ = e, exper = years))
-  plot(person$exper[who], pay[who], pch = 16, cex = 0.4, col = "grey65", xlim = c(0, 36), ylim = c(-1000, top),
-       xaxs = "i", yaxs = "i", xlab = "", ylab = if (e == 12) "Weekly pay, USD" else "")
-  mtext("Years of experience", side = 1, line = 2.5)
-  matlines(years, a[c("lower", "upper")], lty = 2, lwd = 2, col = "#c0504d")
-  matlines(years, b[c("lower", "upper")], lty = 1, lwd = 2, col = "#1f4e79")
-  title(if (e == 12) "Left after high school" else "Degree", adj = 0, font.main = 1)
-  if (e == 12) legend("topleft", c("One width for all", "Fitted to the person"), lty = 2:1, lwd = 2,
-                      col = c("#c0504d", "#1f4e79"), bty = "n")
-}
+  sum(pay[sample(new[person$educ[new] == e & person$exper[new] <= 35], 700)] > top)
+}))
 ```
+
+```{r earnings, echo = FALSE, fig.cap = "", fig.alt = "Two charts of weekly pay against years of experience, for people who left after high school and for people with a degree. The range with one width for everyone is too wide for the first and too narrow for the second. The fitted range widens with experience. It is mostly narrower for the first and wider for the second."}
+local({
+  top <- 6500
+  years <- 3:35
+  groups <- c(`12` = "Left after high school", `16` = "Degree")
+  parts <- lapply(c(12, 16), function(e) {
+    set.seed(1)
+    who <- sample(new[person$educ[new] == e & person$exper[new] <= 35], 700)
+    one <- predict(one_width, data.frame(educ = e, exper = years))
+    own <- predict(own_width, data.frame(educ = e, exper = years))
+    list(people = data.frame(group = groups[[as.character(e)]], exper = person$exper[who], pay = pay[who]),
+         bands = data.frame(group = groups[[as.character(e)]], exper = years, one_low = one$lower, one_high = one$upper, low = own$lower, high = own$upper))
+  })
+  people <- do.call(rbind, lapply(parts, `[[`, "people"))
+  bands <- do.call(rbind, lapply(parts, `[[`, "bands"))
+  off <- sum(people$pay > top)
+  people$group <- factor(people$group, groups); bands$group <- factor(bands$group, groups)
+  notes <- data.frame(group = factor(groups[1], groups), x = 3, y = c(5900, 5350), label = c("Same width for everybody", "Width fitted to the person"), colour = c(red, blue), row.names = NULL)
+  ggplot(bands, aes(exper)) +
+    geom_point(data = people[people$pay <= top, ], aes(y = pay), colour = "#b4bdc7", size = 0.8) +
+    geom_ribbon(aes(ymin = low, ymax = high), fill = blue, alpha = 0.12) +
+    geom_line(aes(y = low), colour = blue, linewidth = 1.1) + geom_line(aes(y = high), colour = blue, linewidth = 1.1) +
+    geom_line(aes(y = one_low), colour = red, linewidth = 0.9, linetype = "42") + geom_line(aes(y = one_high), colour = red, linewidth = 0.9, linetype = "42") +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_text(aes(x, y, label = label), notes, colour = notes$colour, hjust = 0, family = face, fontface = "bold", size = 4) +
+    facet_wrap(~group) +
+    scale_y_continuous(breaks = seq(0, 6000, 2000), limits = c(-1000, top), expand = c(0, 0), labels = scales::comma) +
+    scale_x_continuous(breaks = seq(0, 30, 10), limits = c(0, 36), expand = c(0, 0)) +
+    labs(x = "Years of experience") +
+    words("Pay is harder to predict for people with a degree",
+          "Weekly pay in the US, USD, and the 90% range from two versions of conformal prediction",
+          "2000 US census, from the wooldridge package") + labs(x = "Years of experience") +
+    theme_readme(right = 16) + theme(panel.spacing = unit(22, "pt"), axis.title.x = element_text(margin = margin(t = 6)))
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/predictset/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 q2 <- predict(own_width, two)
@@ -269,17 +280,27 @@ round(100 * rbind(static   = tapply(static$covered, year, mean),
                   adaptive = tapply(adaptive$covered, year, mean)), 1)
 ```
 
-```{r ftse, echo = FALSE, fig.alt = "Daily moves in the FTSE 100 from 1991 to 1998 with a range for each day. The range narrows in the calm years of the middle 1990s and widens from 1997."}
+```{r, include = FALSE}
 ok <- which(is.finite(adaptive$lower) & is.finite(adaptive$upper))
-when <- as.numeric(time(move))
-miss_day <- ok[!adaptive$covered[ok]]
-par(mar = c(2.5, 4.3, 2.5, 0.5), las = 1, bty = "l")
-lim <- range(move, adaptive$lower[ok], adaptive$upper[ok])
-plot(when, move, type = "n", xlab = "", ylab = "Daily move, per cent", ylim = c(floor(lim[1]), ceiling(lim[2])), yaxs = "i")
-segments(when[ok], adaptive$lower[ok], when[ok], adaptive$upper[ok], col = "#b9cde5")
-points(when[ok], move[ok], pch = 16, cex = 0.35, col = "#1f4e79")
-points(when[miss_day], move[miss_day], pch = 16, cex = 0.5, col = "#c0504d")
-title("FTSE 100: daily moves, the adaptive range (light blue) and the misses (red)", adj = 0, font.main = 1)
+```
+
+```{r ftse, echo = FALSE, fig.cap = "", fig.alt = "Daily moves in the FTSE 100 from 1991 to 1998 with a range for each day. The range narrows in the calm years of the middle 1990s and widens from 1997."}
+local({
+  ok <- which(is.finite(adaptive$lower) & is.finite(adaptive$upper))
+  d <- data.frame(when = as.numeric(time(move)), move = as.numeric(move), low = adaptive$lower, high = adaptive$upper, right = adaptive$covered)[ok, ]
+  ggplot(d, aes(when)) +
+    geom_ribbon(aes(ymin = low, ymax = high), fill = "#cfdeec") +
+    geom_point(aes(y = move, colour = right), size = ifelse(d$right, 0.55, 1.1)) +
+    scale_colour_manual(values = c(`TRUE` = blue, `FALSE` = red)) +
+    tag(1992.4, -5.6, "Shaded: the 90% range for each day", "#5f86ad") +
+    tag(1992.4, -6.7, "Red: days outside it", red) +
+    scale_y_continuous(breaks = seq(-6, 6, 2), labels = function(x) minus(paste0(x, "%"))) +
+    scale_x_continuous(breaks = 1992:1998, expand = expansion(0.01)) +
+    words("The range widens when the market gets rougher",
+          "Daily moves in the FTSE 100, and the range predicted for each day",
+          "EuStockMarkets data in R") +
+    theme_readme()
+})
 ```
 
 ```{r, include = FALSE}
