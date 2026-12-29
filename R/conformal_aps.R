@@ -16,12 +16,15 @@
 #' It is reproducible without a seed, but the score then has an atom of
 #' probability mass at exactly 1, hit whenever the model ranks the true class
 #' last. Whenever that happens more often than \eqn{\alpha} of the time the
-#' conformal quantile is exactly 1 and every prediction set is the full label
-#' set; the function warns when this occurs. Deterministic scoring is
-#' materially conservative for small numbers of classes.
+#' conformal quantile is 1 and every prediction set is the full label set; the
+#' function warns when this occurs. Deterministic scoring is materially
+#' conservative for small numbers of classes.
 #'
 #' Randomized sets are stochastic: pass `seed`, or call [set.seed()], for
-#' reproducible output.
+#' reproducible output. The same goes for `predict()` on the result.
+#'
+#' Probabilities that do not add up to 1 are scaled so that they do. If they are
+#' more than 0.01 out, there is a warning.
 #'
 #' @param x A numeric matrix or data frame of predictor variables.
 #' @param y A factor (or character/integer vector coerced to factor) of class

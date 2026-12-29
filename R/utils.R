@@ -30,6 +30,10 @@ local_seed <- function(seed, frame = parent.frame()) {
 }
 
 validate_x <- function(x, arg = "x") {
+  # First, because the columns of an empty data frame lose their type
+  if (identical(nrow(x), 0L)) {
+    cli_abort("{.arg {arg}} must have at least one row.")
+  }
   if (is.data.frame(x)) {
     bad <- names(x)[!vapply(x, is.numeric, logical(1))]
     if (length(bad) > 0) {
@@ -309,63 +313,45 @@ regression_scores <- function(y, yhat) {
 
 # Classification helpers
 
-# Generalized inverse quantile score of Romano, Sesia and Candes (2020):
-#   E(x, y, u) = sum_{j: p_j >= p_y} p_j - u * p_y,  u ~ Unif(0, 1).
-# The randomized form (u ~ U(0,1)) is the method as published; u = 0 is the
-# deterministic simplification, which places an atom of mass at exactly 1 and
-# is markedly conservative.
-aps_scores <- function(probs, y_true, randomize = TRUE) {
-  n <- nrow(probs)
-  classes <- colnames(probs)
-  scores <- numeric(n)
-
-  for (i in seq_len(n)) {
-    p <- probs[i, ]
-    ord <- order(p, decreasing = TRUE)
-    sorted_p <- p[ord]
-    sorted_classes <- classes[ord]
-    cumprobs <- cumsum(sorted_p)
-    true_class <- as.character(y_true[i])
-    rank_true <- which(sorted_classes == true_class)
-    if (length(rank_true) == 0) {
-      scores[i] <- 1.0
-      next
-    }
-    score <- cumprobs[rank_true]
-    if (randomize) {
-      score <- score - stats::runif(1) * sorted_p[rank_true]
-    }
-    scores[i] <- score
-  }
-  scores
+# The score of every class for one case, in order of decreasing probability:
+#   E(y, u) = sum_{j: p_j >= p_y} p_j - u * p_y + lambda * max(0, rank(y) - k_reg)
+# With lambda = 0 this is the generalized inverse quantile score of Romano, Sesia
+# and Candes (2020), and with a penalty the score of Angelopoulos et al. (2021).
+# u ~ Unif(0, 1) is the method as published. u = 0 is the deterministic
+# simplification, which places an atom of mass at exactly 1 and is markedly
+# conservative.
+#
+# The probabilities are scaled to add up to 1, because a model can round them. The
+# last class then has the running total 1 in every row, give or take 1e-16.
+class_scores <- function(p, classes, k_reg, lambda, randomize) {
+  ord <- order(p, decreasing = TRUE)
+  p <- p[ord]
+  if (sum(p) > 0) p <- p / sum(p)
+  u <- if (randomize) stats::runif(1) else 0
+  setNames(cumsum(p) - u * p + lambda * pmax(0, seq_along(p) - k_reg),
+           classes[ord])
 }
 
-raps_scores <- function(probs, y_true, k_reg = 1, lambda = 0.01,
-                         randomize = TRUE) {
-  n <- nrow(probs)
-  classes <- colnames(probs)
-  scores <- numeric(n)
+# Scores that are equal on paper differ by about 1e-16, depending on the order in
+# which the probabilities were added up. Without a margin, a class that sits
+# exactly on the quantile would be in or out of the set by chance.
+SCORE_MARGIN <- 1e-10
 
-  for (i in seq_len(n)) {
-    p <- probs[i, ]
-    ord <- order(p, decreasing = TRUE)
-    sorted_p <- p[ord]
-    sorted_classes <- classes[ord]
-    cumprobs <- cumsum(sorted_p)
-    true_class <- as.character(y_true[i])
-    rank_true <- which(sorted_classes == true_class)
-    if (length(rank_true) == 0) {
-      scores[i] <- 1.0 + lambda * max(0, length(classes) - k_reg)
-      next
+raps_scores <- function(probs, y_true, k_reg = 1, lambda = 0.01,
+                        randomize = TRUE) {
+  classes <- colnames(probs)
+  y_true <- as.character(y_true)
+  vapply(seq_len(nrow(probs)), function(i) {
+    # A class the model does not know gets the worst score
+    if (!y_true[i] %in% classes) {
+      return(1 + lambda * max(0, length(classes) - k_reg))
     }
-    penalty <- lambda * max(0, rank_true - k_reg)
-    score <- cumprobs[rank_true] + penalty
-    if (randomize) {
-      score <- score - stats::runif(1) * sorted_p[rank_true]
-    }
-    scores[i] <- score
-  }
-  scores
+    class_scores(probs[i, ], classes, k_reg, lambda, randomize)[[y_true[i]]]
+  }, numeric(1))
+}
+
+aps_scores <- function(probs, y_true, randomize = TRUE) {
+  raps_scores(probs, y_true, lambda = 0, randomize = randomize)
 }
 
 # One expression for the score of a class, used for calibration and for building
@@ -393,34 +379,10 @@ non_empty <- function(included, classes, p, allow_empty) {
   included
 }
 
-# Invert the APS score exactly: include class j iff its score is <= threshold.
-# The per-observation u must be drawn once and shared across classes, exactly as
-# in the score, so that the set is {y : E(x, y, u) <= q}. That quantity is
-# non-decreasing in rank, so the set is always a prefix of the sorted classes.
-build_aps_sets <- function(probs, threshold, randomize = TRUE,
-                           allow_empty = FALSE) {
-  n <- nrow(probs)
-  classes <- colnames(probs)
-  sets <- vector("list", n)
-  set_probs <- vector("list", n)
-
-  for (i in seq_len(n)) {
-    p <- probs[i, ]
-    ord <- order(p, decreasing = TRUE)
-    sorted_p <- p[ord]
-    sorted_classes <- classes[ord]
-    cumprobs <- cumsum(sorted_p)
-    u <- if (randomize) stats::runif(1) else 0
-    crit <- cumprobs - u * sorted_p
-    k <- sum(crit <= threshold)
-    included <- if (k > 0) sorted_classes[seq_len(k)] else character(0)
-    included <- non_empty(included, classes, p, allow_empty)
-    sets[[i]] <- included
-    set_probs[[i]] <- setNames(p[included], included)
-  }
-  list(sets = sets, probs = set_probs)
-}
-
+# Invert the score exactly: include class j iff its score is <= threshold. u is
+# drawn once for each case and shared across classes, exactly as in the score, so
+# that the set is {y : E(y, u) <= q}. The score is non-decreasing in rank, so the
+# set is always a prefix of the sorted classes.
 build_raps_sets <- function(probs, threshold, k_reg = 1, lambda = 0.01,
                             randomize = TRUE, allow_empty = FALSE) {
   n <- nrow(probs)
@@ -430,20 +392,19 @@ build_raps_sets <- function(probs, threshold, k_reg = 1, lambda = 0.01,
 
   for (i in seq_len(n)) {
     p <- probs[i, ]
-    ord <- order(p, decreasing = TRUE)
-    sorted_p <- p[ord]
-    sorted_classes <- classes[ord]
-    cumprobs <- cumsum(sorted_p)
-    penalties <- lambda * pmax(0, seq_along(sorted_p) - k_reg)
-    u <- if (randomize) stats::runif(1) else 0
-    crit <- cumprobs + penalties - u * sorted_p
-    k <- sum(crit <= threshold)
-    included <- if (k > 0) sorted_classes[seq_len(k)] else character(0)
+    score <- class_scores(p, classes, k_reg, lambda, randomize)
+    included <- names(score)[score <= threshold + SCORE_MARGIN]
     included <- non_empty(included, classes, p, allow_empty)
     sets[[i]] <- included
     set_probs[[i]] <- setNames(p[included], included)
   }
   list(sets = sets, probs = set_probs)
+}
+
+build_aps_sets <- function(probs, threshold, randomize = TRUE,
+                           allow_empty = FALSE) {
+  build_raps_sets(probs, threshold, lambda = 0, randomize = randomize,
+                  allow_empty = allow_empty)
 }
 
 # `threshold` is one quantile, or one per row for Mondrian sets.

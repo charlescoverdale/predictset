@@ -100,7 +100,14 @@ predict.predictset_reg <- function(object, newdata, ...) {
 #'   names, and by position otherwise.
 #' @param ... Additional arguments. For Mondrian objects, pass
 #'   `groups_new` (a factor or character vector of group labels for each
-#'   observation in `newdata`).
+#'   observation in `newdata`). For [conformal_aps()] and [conformal_raps()]
+#'   objects, pass `seed` to get the same sets each time.
+#'
+#' @details
+#' APS and RAPS draw a random number for each new case, as published. So
+#' `predict()` gives slightly different sets each time, and not those that came with
+#' `object`, even for the same cases. With `seed`, two calls to `predict()` agree. The
+#' seed is set for the duration of the call only.
 #'
 #' @return A `predictset_class` object with updated sets and probabilities, and
 #'   everything else as in `object`, so it can be passed to `predict()` again.
@@ -130,8 +137,9 @@ predict.predictset_reg <- function(object, newdata, ...) {
 #' @export
 predict.predictset_class <- function(object, newdata, ...) {
   newdata <- validate_newdata(object, newdata)
-  dots <- check_dots(list(...), if (object$method == "mondrian") "groups_new",
-                     object$method)
+  dots <- check_dots(list(...), switch(object$method, mondrian = "groups_new",
+                                       aps = , raps = "seed"), object$method)
+  local_seed(dots$seed)
 
   probs_new <- label_probs(
     object$model$predict_fun(object$fitted_model, newdata),

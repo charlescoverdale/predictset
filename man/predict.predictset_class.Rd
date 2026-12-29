@@ -15,7 +15,8 @@ names, and by position otherwise.}
 
 \item{...}{Additional arguments. For Mondrian objects, pass
 \code{groups_new} (a factor or character vector of group labels for each
-observation in \code{newdata}).}
+observation in \code{newdata}). For \code{\link[=conformal_aps]{conformal_aps()}} and \code{\link[=conformal_raps]{conformal_raps()}}
+objects, pass \code{seed} to get the same sets each time.}
 }
 \value{
 A \code{predictset_class} object with updated sets and probabilities, and
@@ -24,6 +25,12 @@ everything else as in \code{object}, so it can be passed to \code{predict()} aga
 \description{
 Generate prediction sets for new data using a fitted conformal prediction
 object.
+}
+\details{
+APS and RAPS draw a random number for each new case, as published. So
+\code{predict()} gives slightly different sets each time, and not those that came with
+\code{object}, even for the same cases. With \code{seed}, two calls to \code{predict()} agree. The
+seed is set for the duration of the call only.
 }
 \examples{
 set.seed(42)

@@ -209,15 +209,16 @@ test_that("predict() can be called on its own output", {
   fits <- list(
     lac = conformal_lac(d$x, d$y, softmax_model, new$x, seed = 1),
     aps = conformal_aps(d$x, d$y, softmax_model, new$x, seed = 1,
-                        randomize = FALSE),
+                        alpha = 0.3, randomize = FALSE),
     raps = conformal_raps(d$x, d$y, softmax_model, new$x, k_reg = 2,
-                          lambda = 0.2, seed = 1, randomize = FALSE,
-                          allow_empty = TRUE),
+                          lambda = 0.2, seed = 1, alpha = 0.3,
+                          randomize = FALSE, allow_empty = TRUE),
     mondrian = conformal_mondrian_class(d$x, d$y, softmax_model, new$x,
                                         groups = d$g, groups_new = new$g,
                                         seed = 1)
   )
   for (fit in fits) {
+    expect_gt(length(unique(set_size(fit))), 1)
     again <- function(object, rows) {
       if (fit$method == "mondrian") {
         predict(object, new$x[rows, ], groups_new = new$g[rows])
@@ -261,4 +262,20 @@ test_that("predict() keeps its column names for one-column matrix predictions", 
     expect_named(p, c("pred", "lower", "upper"))
     expect_null(dim(r$pred))
   }
+})
+
+test_that("predict() on APS and RAPS takes a seed", {
+  d <- class_data(400)
+  new <- class_data(300, seed = 2)
+  for (method in list(conformal_aps, conformal_raps)) {
+    fit <- method(d$x, d$y, softmax_model, new$x, seed = 1)
+    one <- predict(fit, new$x, seed = 5)
+    set.seed(9)
+    before <- .Random.seed
+    expect_identical(predict(fit, new$x, seed = 5)$sets, one$sets)
+    expect_identical(.Random.seed, before)
+    expect_false(identical(predict(fit, new$x)$sets, predict(fit, new$x)$sets))
+  }
+  lac <- conformal_lac(d$x, d$y, softmax_model, new$x, seed = 1)
+  expect_error(predict(lac, new$x, seed = 5), "does not use")
 })

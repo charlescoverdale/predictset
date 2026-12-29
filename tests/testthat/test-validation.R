@@ -241,3 +241,10 @@ test_that("missing and negative settings are refused clearly", {
   expect_error(conformal_aci(d$y, d$y, gamma = NA_real_), "positive number")
   expect_error(conformal_raps(cd$x, cd$y, softmax_model, cd$x, lambda = -1), "zero or more")
 })
+
+test_that("new data with no rows say so", {
+  d <- data.frame(a = rnorm(50), b = rnorm(50))
+  expect_error(conformal_split(d, d$a, y ~ ., d[0, ]), "at least one row")
+  expect_error(conformal_split(as.matrix(d), d$a, y ~ ., as.matrix(d)[0, ]),
+               "at least one row")
+})
