@@ -198,8 +198,7 @@ or passing a formula or fitted model as `model` should re-run their analysis.
   `alpha_t + gamma * (alpha - err_t)` (Gibbs and Candes 2021, Eq. 2). A
   miscoverage event therefore narrowed the next interval instead of widening
   it, turning the intended negative feedback into positive feedback, and
-  `alpha_t` ran away to a clip boundary. Under a variance shift this drove
-  empirical coverage to 0.605 against a 0.90 target.
+  `alpha_t` ran away to a clip boundary.
 
 * The `model` argument was discarded whenever it was a formula or a fitted
   model object, and a plain `lm(y ~ .)` was fitted in its place. `model = y ~ a`
@@ -214,7 +213,8 @@ or passing a formula or fitted model as `model` should re-run their analysis.
   threshold rather than inverting the calibrated score, and `randomize = TRUE`
   randomised the calibration scores but never the set construction. With
   oracle probabilities on a four-class problem, APS returned a mean set size of
-  3.90 out of 4 at 99.9% coverage; it now returns 2.69 at 88.6%.
+  3.87 out of 4 at 99.8% coverage, averaged over 100 data sets; it now returns
+  2.77 at 89.8%.
 
 * `conformal_jackknife()`, `conformal_cv()`, and `predict()` clamped the
   interval bounds to the smallest and largest order statistics when the

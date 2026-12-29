@@ -80,7 +80,7 @@ range <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
 
 The package earns its place in the versions that come after: ranges that
 fit the case, coverage within each group, sets of categories, data in
-time order. Three others cover part of the same ground:
+time order. Here it is beside three that cover part of the same ground:
 
 |  | **predictset** | [probably](https://probably.tidymodels.org/) | [conformalInference](https://github.com/ryantibs/conformal) | [MAPIE](https://github.com/scikit-learn-contrib/MAPIE) |
 |----|----|----|----|----|
@@ -96,7 +96,10 @@ time order. Three others cover part of the same ground:
 
 Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you
 work in tidymodels and predict numbers, probably will fit your code
-better. For forecasts several steps ahead, see
+better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges
+and sets for the models it trains itself, and
+[pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges
+for any model. For forecasts several steps ahead, see
 [conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
 
 ## Installation
@@ -337,8 +340,8 @@ any finite range. Those days have no bar.)
 |----|----|
 | `make_model()` | Wraps any model, from two functions: one that fits and one that predicts |
 
-Results have `print()` and `plot()` methods, and all but
-`conformal_aci()` have `predict()` and `summary()` methods too. The
+Ranges and sets have `print()` and `plot()` methods, and all but those
+from `conformal_aci()` have `predict()` and `summary()` methods too. The
 [guide](https://charlescoverdale.github.io/predictset/articles/predictset.html)
 shows more, including a random forest.
 

@@ -45,7 +45,7 @@ for (f in paper_figs) {
 }
 
 # ------------------------------------------------------------------
-# 2. Hero figure: group coverage in simulated data (split vs Mondrian)
+# 2. Hero figure: the paper's COMPAS figure
 # ------------------------------------------------------------------
 src <- file.path("..", "figures", "fig6_compas.pdf")
 dst <- file.path(fig_dir, "hero_figure.pdf")
@@ -59,7 +59,7 @@ if (file.exists(src)) {
 }
 
 # ------------------------------------------------------------------
-# 3. QR code to the paper PDF on the publications page
+# 3. QR code to the paper PDF on GitHub
 # ------------------------------------------------------------------
 paper_url <- paste0(
   "https://github.com/charlescoverdale/predictset/blob/main/",

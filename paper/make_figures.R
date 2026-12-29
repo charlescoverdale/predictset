@@ -349,9 +349,13 @@ ggsave(file.path(fig_dir, "fig5_weighted.pdf"),
 # -----------------------------------------------------------------------------
 # Figure 6: COMPAS fairness case study (real data).
 # -----------------------------------------------------------------------------
-# paper/data/compas.csv holds the eleven columns used here, from ProPublica's
-# compas-scores-two-years.csv. Names, dates of birth and case numbers are left out.
-compas <- read.csv("paper/data/compas.csv", stringsAsFactors = FALSE)
+# The file has one row per person, so it is read from ProPublica and not kept here.
+compas <- read.csv(
+  "https://raw.githubusercontent.com/propublica/compas-analysis/master/compas-scores-two-years.csv",
+  stringsAsFactors = FALSE
+)[c("days_b_screening_arrest", "is_recid", "c_charge_degree", "score_text",
+    "race", "sex", "age", "priors_count", "juv_fel_count", "juv_misd_count",
+    "two_year_recid")]
 keep("compas_file", nrow(compas))
 # ProPublica's standard screening.
 compas <- subset(compas, days_b_screening_arrest <= 30 & days_b_screening_arrest >= -30 &

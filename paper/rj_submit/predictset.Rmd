@@ -73,8 +73,9 @@ Jackknife+ [@barber2021predictive], conformalized quantile regression
 adapted to each case.
 
 Tools in R cover parts of this. The \CRANpkg{probably} package provides
-conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does not cover classification, Jackknife+, or the methods designed for
-heterogeneous coverage guarantees. The research code released alongside
+conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does not
+cover classification, Jackknife+, or coverage within groups. \CRANpkg{rtemis}
+covers regression and classification for the models that it trains itself. The research code released alongside
 @lei2018distribution, distributed as the \pkg{conformalInference} GitHub
 repository, is not on CRAN and has not been updated since 2022.
 \pkg{conformalClassification}, a CRAN package for Mondrian classification, was
@@ -411,7 +412,7 @@ for Caucasian and `r pct("compas_pooled_black_coverage", 1)` per cent for
 African-American defendants on average. With one for each group it is
 `r pct("compas_mondrian_white_coverage", 1)` and
 `r pct("compas_mondrian_black_coverage", 1)` per cent. The gap here is small,
-because the two groups have similar scores, and closing it moves the mean set
+because the model's errors are similar in the two groups, and closing it moves the mean set
 size from `r num("compas_pooled_white_size")` to
 `r num("compas_mondrian_white_size")` classes for one group and from
 `r num("compas_pooled_black_size")` to `r num("compas_mondrian_black_size")` for

@@ -71,7 +71,7 @@ one way to state it. 60 seconds.
 
 \vspace{0.5em}
 
-We found no CRAN package that covers regression, classification, and coverage within groups together (December 2026).
+We found no CRAN package that covers regression, classification, and coverage within groups for any model (December 2026).
 
 ::: notes
 Respect existing packages. probably covers regression in tidymodels well;
@@ -291,7 +291,7 @@ another. 45 seconds.
 ::: notes
 Ninety seconds. With one quantile for everyone, coverage is 88.5 and 90.9 per
 cent. With one for each group it is 90 in both. The gap is small because the
-groups have similar scores. The simulated example earlier shows how large it can
+model's errors are similar in the two groups. The simulated example earlier shows how large it can
 be when they differ. Do not oversell this one.
 :::
 
