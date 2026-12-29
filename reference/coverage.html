@@ -69,7 +69,9 @@ predictions.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A single numeric value between 0 and 1 representing the empirical
-coverage rate, or <code>NA</code> with a warning if any value of <code>y_true</code> is missing.</p>
+coverage rate, or <code>NA</code> with a warning if any value of <code>y_true</code> is missing.
+Class labels must be written as in the training data. It stops when none of them
+is, and warns when some are not, which count as not covered.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

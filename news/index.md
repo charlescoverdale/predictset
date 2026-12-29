@@ -192,6 +192,61 @@ diagnostics.
   [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md),
   are refused with a clear message.
 
+- [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md)
+  and
+  [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md)
+  with `randomize = FALSE` hold every class when the quantile is at its
+  highest, and warn that they do. Probabilities add up to 1 only up to
+  rounding, so the last class was dropped from some sets by chance.
+  **Results change** for models that tell the classes apart poorly:
+  where every set should have been full, 62 to 97% were. Probabilities
+  that do not add up to 1 are now scaled so that they do. With the
+  default `randomize = TRUE` and probabilities that add up to 1 the sets
+  are the same as before.
+
+- [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md),
+  [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md),
+  [`coverage_by_bin()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_bin.md)
+  and
+  [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)
+  count an outcome that sits exactly on a bound as covered. Rounding
+  could put it just outside. **Results change** a little where few
+  outcomes are possible, such as prices or rates in tenths:
+  [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md)
+  was 0.1 to 0.4 points too low on average in simulations with 60 rows.
+
+- [`coverage()`](https://charlescoverdale.github.io/predictset/reference/coverage.md)
+  and
+  [`coverage_by_group()`](https://charlescoverdale.github.io/predictset/reference/coverage_by_group.md)
+  stop when none of the true labels is a class of the model, and warn
+  when some are not. Labels of 0 and 1 for a model with the classes “no”
+  and “yes” gave a coverage of 0.
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) takes a `seed` for
+  [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md)
+  and
+  [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md)
+  objects. Their sets use random numbers, so two calls differed, and
+  `seed` was an error.
+
+- [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md)
+  and
+  [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md)
+  warn when `groups` is missing for some rows. These rows are in no
+  group’s quantile.
+
+- A model fitted with `subset = 1:20`, or any `subset` that uses no
+  column of `x`, is an error. It was refitted on those rows of the
+  training half. A rule on a column, such as `subset = age > 30`, works
+  as before, and no longer gives a warning.
+
+- The `quantiles` that
+  [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md)
+  records follow `alpha` when they are not given. They were 0.05 and
+  0.95 whatever `alpha` was. The intervals do not use them.
+
+- New data with no rows give an error that says so.
+
 ### Other changes
 
 - [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.md)

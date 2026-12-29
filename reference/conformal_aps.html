@@ -128,11 +128,13 @@ exact inversion of that score. This is what delivers coverage close to
 It is reproducible without a seed, but the score then has an atom of
 probability mass at exactly 1, hit whenever the model ranks the true class
 last. Whenever that happens more often than \(\alpha\) of the time the
-conformal quantile is exactly 1 and every prediction set is the full label
-set; the function warns when this occurs. Deterministic scoring is
-materially conservative for small numbers of classes.</p>
+conformal quantile is 1 and every prediction set is the full label set; the
+function warns when this occurs. Deterministic scoring is materially
+conservative for small numbers of classes.</p>
 <p>Randomized sets are stochastic: pass <code>seed</code>, or call <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>, for
-reproducible output.</p>
+reproducible output. The same goes for <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> on the result.</p>
+<p>Probabilities that do not add up to 1 are scaled so that they do. If they are
+more than 0.01 out, there is a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

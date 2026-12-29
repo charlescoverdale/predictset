@@ -26,13 +26,26 @@ predict(object, newdata, ...)
 
   Additional arguments. For Mondrian objects, pass `groups_new` (a
   factor or character vector of group labels for each observation in
-  `newdata`).
+  `newdata`). For
+  [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md)
+  and
+  [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md)
+  objects, pass `seed` to get the same sets each time.
 
 ## Value
 
 A `predictset_class` object with updated sets and probabilities, and
 everything else as in `object`, so it can be passed to
 [`predict()`](https://rdrr.io/r/stats/predict.html) again.
+
+## Details
+
+APS and RAPS draw a random number for each new case, as published. So
+[`predict()`](https://rdrr.io/r/stats/predict.html) gives slightly
+different sets each time, and not those that came with `object`, even
+for the same cases. With `seed`, two calls to
+[`predict()`](https://rdrr.io/r/stats/predict.html) agree. The seed is
+set for the duration of the call only.
 
 ## Examples
 

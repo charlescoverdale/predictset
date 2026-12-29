@@ -83,7 +83,9 @@ work in tidymodels and predict numbers, probably will fit your code
 better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges
 and sets for the models it trains itself, and
 [pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges
-for any model. For forecasts several steps ahead, see
+for any model, with coverage within groups or within bands of the
+outcome. [svylearn](https://CRAN.R-project.org/package=svylearn) gives
+ranges and sets for survey data. For forecasts several steps ahead, see
 [conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
 
 ## Installation
@@ -321,7 +323,7 @@ any finite range. Those days have no bar.)
 | [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | You want a default: larger sets for harder cases | Adaptive prediction sets |
 | [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | There are many categories and sets get too long | Regularised adaptive prediction sets |
 | [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) | You want the smallest sets on average | Least ambiguous classifier |
-| [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md) | The same as [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) |  |
+| [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md) | Deprecated: use [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md), which is the same | Least ambiguous classifier |
 | [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | The set must be right within each group | Mondrian |
 
 ### Checking the result
@@ -375,7 +377,8 @@ shows more, including a random forest.
   for example with `model.matrix(~ . - 1, data = x)`. When old and new
   data both have column names, columns are matched by name
 - **APS and RAPS use random numbers,** as published. Pass `seed` to get
-  the same sets again
+  the same sets again, to
+  [`predict()`](https://rdrr.io/r/stats/predict.html) as well
 
 ## Academic references
 

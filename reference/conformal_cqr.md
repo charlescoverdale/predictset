@@ -16,7 +16,7 @@ conformal_cqr(
   x_new,
   alpha = 0.1,
   cal_fraction = 0.5,
-  quantiles = c(0.05, 0.95),
+  quantiles = c(alpha/2, 1 - alpha/2),
   seed = NULL
 )
 ```
@@ -60,7 +60,8 @@ conformal_cqr(
 - quantiles:
 
   The nominal lower and upper quantiles targeted by `model_lower` and
-  `model_upper`. Default `c(0.05, 0.95)`. These are recorded on the
+  `model_upper`. By default `c(alpha / 2, 1 - alpha / 2)`, which is
+  `c(0.05, 0.95)` at the default `alpha`. These are recorded on the
   returned object. The models themselves are supplied by the user, so
   this argument does not fit them. The two need not span `1 - alpha`:
   coverage holds for any pair, and Romano et al. (2019) note that tuning

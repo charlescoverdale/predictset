@@ -172,7 +172,7 @@
 </tr>
 </tbody>
 </table>
-<p>Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and predict numbers, probably will fit your code better. <a href="https://CRAN.R-project.org/package=rtemis" class="external-link">rtemis</a> gives ranges and sets for the models it trains itself, and <a href="https://CRAN.R-project.org/package=pintervals" class="external-link">pintervals</a> gives ranges for any model. For forecasts several steps ahead, see <a href="https://CRAN.R-project.org/package=conformalForecast" class="external-link">conformalForecast</a>.</p>
+<p>Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and predict numbers, probably will fit your code better. <a href="https://CRAN.R-project.org/package=rtemis" class="external-link">rtemis</a> gives ranges and sets for the models it trains itself, and <a href="https://CRAN.R-project.org/package=pintervals" class="external-link">pintervals</a> gives ranges for any model, with coverage within groups or within bands of the outcome. <a href="https://CRAN.R-project.org/package=svylearn" class="external-link">svylearn</a> gives ranges and sets for survey data. For forecasts several steps ahead, see <a href="https://CRAN.R-project.org/package=conformalForecast" class="external-link">conformalForecast</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
@@ -407,9 +407,8 @@
 </tr>
 <tr>
 <td><code><a href="reference/conformal_class_split.html">conformal_class_split()</a></code></td>
-<td>The same as <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>
-</td>
-<td></td>
+<td>Deprecated: use <code><a href="reference/conformal_lac.html">conformal_lac()</a></code>, which is the same</td>
+<td>Least ambiguous classifier</td>
 </tr>
 <tr>
 <td><code><a href="reference/conformal_mondrian_class.html">conformal_mondrian_class()</a></code></td>
@@ -500,7 +499,7 @@
 <li>
 <strong>Predictors must be numbers.</strong> Turn categories into columns first, for example with <code>model.matrix(~ . - 1, data = x)</code>. When old and new data both have column names, columns are matched by name</li>
 <li>
-<strong>APS and RAPS use random numbers,</strong> as published. Pass <code>seed</code> to get the same sets again</li>
+<strong>APS and RAPS use random numbers,</strong> as published. Pass <code>seed</code> to get the same sets again, to <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> as well</li>
 </ul>
 </div>
 </div>

@@ -128,7 +128,8 @@ coverage(sets, yc[601:900])
 #> [1] 0.92
 ```
 
-APS uses random numbers, as published. Pass `seed` for the same sets
+APS uses random numbers, as published. Pass `seed`, here and to
+[`predict()`](https://rdrr.io/r/stats/predict.html), for the same sets
 each time. `randomize = FALSE` avoids them, at the cost of larger sets.
 
 ## Coverage within groups
@@ -207,5 +208,5 @@ conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.91, mean width = 7.871, time = 0.002s
-#> • cv: coverage = 0.896, mean width = 7.34, time = 0.167s
+#> • cv: coverage = 0.896, mean width = 7.34, time = 0.128s
 ```

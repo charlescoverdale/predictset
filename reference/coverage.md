@@ -31,7 +31,9 @@ coverage(object, y_true)
 
 A single numeric value between 0 and 1 representing the empirical
 coverage rate, or `NA` with a warning if any value of `y_true` is
-missing.
+missing. Class labels must be written as in the training data. It stops
+when none of them is, and warns when some are not, which count as not
+covered.
 
 ## See also
 
