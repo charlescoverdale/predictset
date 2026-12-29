@@ -266,7 +266,7 @@ conformal_cqr(
   x_new,
   alpha = 0.1,
   cal_fraction = 0.5,
-  quantiles = c(0.05, 0.95),
+  quantiles = c(alpha/2, 1 - alpha/2),
   seed = NULL
 )
 ```
@@ -280,7 +280,7 @@ conformal_cqr(
 - `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `alpha`: Miscoverage level. Default `0.10`.
 - `cal_fraction`: Fraction of data used for calibration. Default `0.5`.
-- `quantiles`: The nominal lower and upper quantiles targeted by `model_lower` and `model_upper`. Default `c(0.05, 0.95)`. These are recorded on the returned object. The models themselves are supplied by the user, so this argument does not fit them. The two need not span `1 - alpha`: coverage holds for any pair, and Romano et al. (2019) note that tuning them can shorten the intervals.
+- `quantiles`: The nominal lower and upper quantiles targeted by `model_lower` and `model_upper`. By default `c(alpha / 2, 1 - alpha / 2)`, which is `c(0.05, 0.95)` at the default `alpha`. These are recorded on the returned object. The models themselves are supplied by the user, so this argument does not fit them. The two need not span `1 - alpha`: coverage holds for any pair, and Romano et al. (2019) note that tuning them can shorten the intervals.
 - `seed`: Optional random seed.
 
 **Returns**
@@ -883,7 +883,7 @@ coveragepredictset_class(object, y_true)
 
 **Returns**
 
-A single numeric value between 0 and 1 representing the empirical coverage rate, or `NA` with a warning if any value of `y_true` is missing.
+A single numeric value between 0 and 1 representing the empirical coverage rate, or `NA` with a warning if any value of `y_true` is missing. Class labels must be written as in the training data. It stops when none of them is, and warns when some are not, which count as not covered.
 
 **Example**
 

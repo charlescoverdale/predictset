@@ -3,7 +3,7 @@ title: "predictset"
 subtitle: "Conformal prediction and uncertainty quantification in R"
 author: "Charles Coverdale"
 institute: "London, United Kingdom"
-date: "2026-12-27"
+date: "2026-12-29"
 date-format: "MMMM YYYY"
 format:
   beamer:
@@ -67,6 +67,7 @@ one way to state it. 60 seconds.
 - **`probably`** (tidymodels): regression only, no classification, no Jackknife+\footnote{\scriptsize Kuhn, Vaughan \& Ruiz (2025), \textit{probably: Tools for Post-Processing Predicted Values}, R package v1.2.0.}
 - **`conformalInference`** (GitHub only): research code, not on CRAN, last changed in 2022
 - **`conformalClassification`**: Mondrian classification, archived from CRAN in May 2026
+- **`pintervals`**: intervals for any model, also within groups; no classification\footnote{\scriptsize Randahl, Williams \& Hegre (2026), \textit{Bin-Conditional Conformal Prediction of Fatalities from Armed Conflict}, Political Analysis.}
 - **`conformalForecast`**: adaptive conformal inference for multistep forecasts
 
 \vspace{0.5em}
@@ -75,7 +76,7 @@ We found no CRAN package that covers regression, classification, and coverage wi
 
 ::: notes
 Respect existing packages. probably covers regression in tidymodels well;
-conformalForecast covers time series. 45 seconds.
+pintervals covers groups for numeric outcomes; conformalForecast covers time series. 45 seconds.
 :::
 
 

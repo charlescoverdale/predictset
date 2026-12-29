@@ -48,12 +48,15 @@ lm
 miscoverage
 nowcast
 nowcasting
+pintervals
 quantreg
 rd
 reweights
 rlang
+rtemis
 scikit
 sd
+svylearn
 th
 tidymodels
 wooldridge

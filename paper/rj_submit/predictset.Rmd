@@ -1,6 +1,6 @@
 ---
 title: "predictset: Conformal Prediction and Uncertainty Quantification in R"
-date: "2026-12-27"
+date: "2026-12-29"
 abstract: >
   The predictset package implements model-agnostic conformal prediction
   for regression and classification in R. It constructs prediction intervals
@@ -75,7 +75,11 @@ adapted to each case.
 Tools in R cover parts of this. The \CRANpkg{probably} package provides
 conformal regression within the \CRANpkg{tidymodels} ecosystem, but it does not
 cover classification, Jackknife+, or coverage within groups. \CRANpkg{rtemis}
-covers regression and classification for the models that it trains itself. The research code released alongside
+covers regression and classification for the models that it trains itself.
+\CRANpkg{pintervals} gives intervals for a numeric outcome from the predictions of
+any model, with coverage within groups or within bands of the outcome
+[@randahl2026bin], but not sets of classes. \CRANpkg{svylearn} has split conformal
+intervals and sets for survey data. The research code released alongside
 @lei2018distribution, distributed as the \pkg{conformalInference} GitHub
 repository, is not on CRAN and has not been updated since 2022.
 \pkg{conformalClassification}, a CRAN package for Mondrian classification, was
@@ -146,7 +150,7 @@ long-run target coverage even under sequential distribution drift
 \CRANpkg{predictset} is pure R with no compiled code. It imports \CRANpkg{cli}
 and \CRANpkg{rlang} for messages, and \code{graphics}, \code{grDevices},
 \code{stats}, and \code{utils}, which come with R. R 4.1.0 or later is required.
-\CRANpkg{ranger} is used in examples when it is installed.
+The vignette uses \CRANpkg{ranger} when it is installed.
 
 ## The three-tier model interface
 
@@ -195,8 +199,9 @@ intervals or sets for new data without refitting.
 
 The split into training and calibration data is random, and so are the APS and
 RAPS scores, which use a uniform random number for each case as published. Every
-function that draws random numbers has a \code{seed} argument, which applies to
-that call only and leaves the user's random number stream as it was.
+function that draws random numbers takes a \code{seed}, which applies to
+that call only and leaves the user's random number stream as it was. So does
+\code{predict()} for APS and RAPS, which draws new numbers for the new cases.
 \code{randomize = FALSE} gives deterministic APS and RAPS sets, which are larger.
 
 # Regression methods

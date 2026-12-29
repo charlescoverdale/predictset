@@ -1,4 +1,4 @@
-\begin{thebibliography}{12}
+\begin{thebibliography}{13}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -40,6 +40,12 @@ J.~Lei, M.~G'Sell, A.~Rinaldo, R.~J. Tibshirani, and L.~Wasserman.
 \newblock Distribution-free predictive inference for regression.
 \newblock \emph{Journal of the American Statistical Association}, 113\penalty0 (523):\penalty0 1094--1111, 2018.
 \newblock \doi{10.1080/01621459.2017.1307116}.
+
+\bibitem[Randahl et~al.(2026)Randahl, Williams, and Hegre]{randahl2026bin}
+D.~Randahl, J.~P. Williams, and H.~Hegre.
+\newblock Bin-conditional conformal prediction of fatalities from armed conflict.
+\newblock \emph{Political Analysis}, 34\penalty0 (1):\penalty0 96--108, 2026.
+\newblock \doi{10.1017/pan.2025.10010}.
 
 \bibitem[Romano et~al.(2019)Romano, Patterson, and Cand{\`e}s]{romano2019conformalized}
 Y.~Romano, E.~Patterson, and E.~J. Cand{\`e}s.

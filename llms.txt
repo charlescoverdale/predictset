@@ -10,7 +10,7 @@ Version: 0.4.0.9000. License: MIT.
 
 - [`conformal_aci()`](https://charlescoverdale.github.io/predictset/reference/conformal_aci.html): Adaptive Conformal Inference
 - [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.html): Adaptive Prediction Sets
-- [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.html): Split Conformal Prediction Sets for Classification
+- [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.html): Deprecated, the same as `conformal_lac()`
 - [`conformal_compare()`](https://charlescoverdale.github.io/predictset/reference/conformal_compare.html): Compare Conformal Prediction Methods
 - [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.html): Conformalized Quantile Regression
 - [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.html): CV+ Conformal Prediction Intervals

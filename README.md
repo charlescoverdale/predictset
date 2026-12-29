@@ -99,7 +99,9 @@ work in tidymodels and predict numbers, probably will fit your code
 better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges
 and sets for the models it trains itself, and
 [pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges
-for any model. For forecasts several steps ahead, see
+for any model, with coverage within groups or within bands of the
+outcome. [svylearn](https://CRAN.R-project.org/package=svylearn) gives
+ranges and sets for survey data. For forecasts several steps ahead, see
 [conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
 
 ## Installation
@@ -319,7 +321,7 @@ any finite range. Those days have no bar.)
 | `conformal_aps()` | You want a default: larger sets for harder cases | Adaptive prediction sets |
 | `conformal_raps()` | There are many categories and sets get too long | Regularised adaptive prediction sets |
 | `conformal_lac()` | You want the smallest sets on average | Least ambiguous classifier |
-| `conformal_class_split()` | The same as `conformal_lac()` |  |
+| `conformal_class_split()` | Deprecated: use `conformal_lac()`, which is the same | Least ambiguous classifier |
 | `conformal_mondrian_class()` | The set must be right within each group | Mondrian |
 
 ### Checking the result
@@ -368,7 +370,7 @@ shows more, including a random forest.
   for example with `model.matrix(~ . - 1, data = x)`. When old and new
   data both have column names, columns are matched by name
 - **APS and RAPS use random numbers,** as published. Pass `seed` to get
-  the same sets again
+  the same sets again, to `predict()` as well
 
 ## Academic references
 

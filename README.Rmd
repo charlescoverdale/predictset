@@ -89,7 +89,7 @@ The package earns its place in the versions that come after: ranges that fit the
 | New cases that differ from the old | Yes | No | Yes | No |
 | Data in time order | Yes | No | No | Yes |
 
-Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and predict numbers, probably will fit your code better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges and sets for the models it trains itself, and [pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges for any model. For forecasts several steps ahead, see [conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
+Checked in December 2026, against probably 1.2.0 and MAPIE 1.6.0. If you work in tidymodels and predict numbers, probably will fit your code better. [rtemis](https://CRAN.R-project.org/package=rtemis) gives ranges and sets for the models it trains itself, and [pintervals](https://CRAN.R-project.org/package=pintervals) gives ranges for any model, with coverage within groups or within bands of the outcome. [svylearn](https://CRAN.R-project.org/package=svylearn) gives ranges and sets for survey data. For forecasts several steps ahead, see [conformalForecast](https://CRAN.R-project.org/package=conformalForecast).
 
 ## Installation
 
@@ -310,7 +310,7 @@ Over the calm years the static range learned to be too narrow, and in 1998 it wa
 | `conformal_aps()` | You want a default: larger sets for harder cases | Adaptive prediction sets |
 | `conformal_raps()` | There are many categories and sets get too long | Regularised adaptive prediction sets |
 | `conformal_lac()` | You want the smallest sets on average | Least ambiguous classifier |
-| `conformal_class_split()` | The same as `conformal_lac()` | |
+| `conformal_class_split()` | Deprecated: use `conformal_lac()`, which is the same | Least ambiguous classifier |
 | `conformal_mondrian_class()` | The set must be right within each group | Mondrian |
 
 ### Checking the result
@@ -341,7 +341,7 @@ Ranges and sets have `print()` and `plot()` methods, and all but those from `con
 - **CV+ and Jackknife+ promise less on paper.** At `alpha = 0.10` the guarantee is 80% for Jackknife+ and a little lower for CV+. In practice both are usually near 90%
 - **One sample can land below the target.** 90% is an average over many samples. One data set does not rank methods either
 - **Predictors must be numbers.** Turn categories into columns first, for example with `model.matrix(~ . - 1, data = x)`. When old and new data both have column names, columns are matched by name
-- **APS and RAPS use random numbers,** as published. Pass `seed` to get the same sets again
+- **APS and RAPS use random numbers,** as published. Pass `seed` to get the same sets again, to `predict()` as well
 
 ## Academic references
 

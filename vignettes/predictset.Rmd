@@ -98,7 +98,7 @@ table(set_size(sets))
 coverage(sets, yc[601:900])
 ```
 
-APS uses random numbers, as published. Pass `seed` for the same sets each time. `randomize = FALSE` avoids them, at the cost of larger sets.
+APS uses random numbers, as published. Pass `seed`, here and to `predict()`, for the same sets each time. `randomize = FALSE` avoids them, at the cost of larger sets.
 
 ## Coverage within groups
 
