@@ -15,8 +15,8 @@
 #' @return A data frame with columns `pred`, `lower`, and `upper`.
 #'
 #' @details
-#' A weighted object predicted without `weights_new` gets one quantile for every
-#' row, with a warning. That is not the exact method.
+#' A weighted object needs `weights_new`, unless all the weights it was made with
+#' are equal.
 #'
 #' @examples
 #' set.seed(42)
@@ -213,19 +213,8 @@ check_groups_new <- function(groups_new, n_new) {
   groups_new
 }
 
-# Weighted conformal needs the test-point weights to reproduce its per-point
-# quantile. Without them it can only reuse the summary quantile from fitting.
 weighted_predict_quantile <- function(object, weights_new, n_new) {
-  if (is.null(weights_new)) {
-    if (length(unique(object$cal_weights)) > 1) {
-      cli_warn(c(
-        "{.arg weights_new} not supplied to {.fn predict}.",
-        "i" = "Falling back to the median conformal quantile from fitting, which is not the exact weighted procedure."
-      ))
-    }
-    return(rep(object$quantile, n_new))
-  }
-  w_test <- check_weights(weights_new, n_new, "weights_new", allow_zero = TRUE)
+  w_test <- test_weights(weights_new, object$cal_weights, n_new)
   weighted_conformal_quantile(object$scores, object$cal_weights,
                               object$alpha, w_test)
 }

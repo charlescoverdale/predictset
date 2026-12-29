@@ -26,8 +26,8 @@ Generate prediction intervals for new data using a fitted conformal
 prediction object.
 }
 \details{
-A weighted object predicted without \code{weights_new} gets one quantile for every
-row, with a warning. That is not the exact method.
+A weighted object needs \code{weights_new}, unless all the weights it was made with
+are equal.
 }
 \examples{
 set.seed(42)

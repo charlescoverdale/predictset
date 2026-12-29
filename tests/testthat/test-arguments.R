@@ -29,15 +29,6 @@ test_that("a model that returns a vector for one row works", {
   expect_equal(conformal_lac(x, y, drops, z[2, , drop = FALSE], seed = 1)$sets, all_rows$sets[2])
 })
 
-test_that("predict() on unequal weights says when weights_new is missing", {
-  d <- reg()
-  one <- conformal_weighted(d$x, d$y, y ~ ., d$z[1, , drop = FALSE],
-                            weights = exp(d$x[, 1]), weights_new = 1, seed = 1)
-  expect_warning(predict(one, d$z), "weights_new")
-  equal <- conformal_weighted(d$x, d$y, y ~ ., d$z, seed = 1)
-  expect_no_warning(predict(equal, d$z))
-})
-
 test_that("an empty CQR interval has width zero and is reported", {
   wide <- function(side) make_model(
     function(x, y) NULL, function(o, z) side * 5 * abs(z[, 1]), "regression")
@@ -51,15 +42,6 @@ test_that("an empty CQR interval has width zero and is reported", {
   pdf(NULL)
   on.exit(dev.off())
   expect_no_error(plot(fit))
-})
-
-test_that("jackknife intervals for the training data are flagged", {
-  d <- reg()
-  own <- conformal_jackknife(d$x[1:30, ], d$y[1:30], y ~ .)
-  expect_true(own$train_approximation)
-  expect_match(paste(cli::cli_fmt(print(own)), collapse = " "), "no\\s+coverage\\s+guarantee")
-  new <- conformal_jackknife(d$x[1:30, ], d$y[1:30], y ~ ., d$z)
-  expect_false(new$train_approximation)
 })
 
 test_that("arguments that would be ignored or misread are errors", {

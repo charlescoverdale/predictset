@@ -11,13 +11,10 @@ test_that("conformal_cv returns correct structure", {
   expect_true(all(result$lower <= result$upper))
 })
 
-test_that("conformal_cv works without x_new", {
+test_that("conformal_cv needs x_new", {
   data <- make_regression_data(100, 3)
-
-  result <- conformal_cv(data$x, data$y, model = test_reg_model,
-                          n_folds = 5, seed = 42)
-
-  expect_length(result$pred, 100)
+  expect_error(conformal_cv(data$x, data$y, model = test_reg_model), "x_new")
+  expect_error(conformal_cv(data$x, data$y, model = test_reg_model, x_new = NULL), "x_new")
 })
 
 test_that("conformal_cv achieves approximate coverage", {
@@ -35,8 +32,8 @@ test_that("conformal_cv achieves approximate coverage", {
 
 test_that("conformal_cv validates n_folds", {
   data <- make_regression_data(100, 3)
-  expect_error(conformal_cv(data$x, data$y, test_reg_model, n_folds = 1))
-  expect_error(conformal_cv(data$x, data$y, test_reg_model, n_folds = 101))
+  expect_error(conformal_cv(data$x, data$y, test_reg_model, data$x, n_folds = 1), "n_folds")
+  expect_error(conformal_cv(data$x, data$y, test_reg_model, data$x, n_folds = 101), "n_folds")
 })
 
 test_that("the CV+ help page gives the bound of Theorem 4", {

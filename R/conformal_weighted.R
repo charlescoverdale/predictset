@@ -18,11 +18,8 @@
 #'   conformal).
 #' @param weights_new A numeric vector of importance weights for each
 #'   observation in `x_new`, with length equal to `nrow(x_new)`. A weight of
-#'   zero is allowed. Supplying
-#'   these gives the exact procedure of Tibshirani et al. (2019), in which
-#'   each test point receives its own conformal quantile. If `NULL`, the mean
-#'   calibration weight is substituted for every test point, which is an
-#'   approximation (see Details).
+#'   zero is allowed. Required unless all the `weights` are equal, when each
+#'   new observation gets the same weight as the rest.
 #' @param alpha Miscoverage level. Default `0.10`.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param seed Optional random seed. Set for the duration of the call only;
@@ -37,8 +34,8 @@
 #' Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
 #' define the weighted conformal quantile using the test-point weight
 #' \eqn{w(X_{n+1})}, which is known at test time. Each test point therefore
-#' receives a different quantile, and that per-point adaptation is the mechanism by which the method corrects for
-#' covariate shift. Supply `weights_new` to obtain it.
+#' receives a different quantile, and that is how the method corrects for
+#' covariate shift. So `weights_new` is needed whenever the weights differ.
 #'
 #' The coverage guarantee holds when the weights are proportional to the true
 #' likelihood ratio of test to training covariates, over every covariate that
@@ -49,11 +46,6 @@
 #' than \eqn{\alpha} of the weighted distribution, so no finite interval is
 #' justified there. That is the correct answer, and it flags test covariates
 #' the calibration set cannot support.
-#'
-#' When `weights_new` is `NULL` the mean calibration weight is used for every
-#' test point. This yields a single constant-width interval and does not carry
-#' the finite-sample guarantee; it is offered only as a fallback for when the
-#' likelihood ratio cannot be evaluated on the test covariates.
 #'
 #' @references
 #' Tibshirani, R.J., Barber, R.F., Candes, E.J. and Ramdas, A. (2019).
@@ -106,21 +98,7 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
   }
   weights <- check_weights(weights, n, "weights")
 
-  # With equal weights every test point has the same weight anyway, so the
-  # mean is exact and there is nothing to warn about.
-  uniform <- isTRUE(all.equal(weights, rep(weights[1], n)))
-
-  if (is.null(weights_new)) {
-    if (!uniform) {
-      cli_warn(c(
-        "{.arg weights_new} not supplied, so the mean calibration weight is used for every test point.",
-        "i" = "This is an approximation. Supply {.arg weights_new} for the exact procedure of Tibshirani et al. (2019)."
-      ))
-    }
-  } else {
-    w_test <- check_weights(weights_new, nrow(x_new), "weights_new",
-                            allow_zero = TRUE)
-  }
+  w_test <- test_weights(weights_new, weights, nrow(x_new))
 
   mod <- resolve_model(model, type = "regression")
   local_seed(seed)
@@ -131,9 +109,6 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
   x_cal <- x[split$cal, , drop = FALSE]
   y_cal <- y[split$cal]
   w_cal <- weights[split$cal]
-  if (is.null(weights_new)) {
-    w_test <- rep(mean(w_cal), nrow(x_new))
-  }
 
   fitted <- mod$train_fun(x_train, y_train)
 
@@ -160,6 +135,21 @@ conformal_weighted <- function(x, y, model, x_new, weights = NULL,
     model = mod,
     columns = columns
   ), class = "predictset_reg")
+}
+
+# With equal weights a new observation has the same weight as the rest. Otherwise
+# its weight has to be given: the method depends on it (Tibshirani et al. 2019).
+test_weights <- function(weights_new, weights, n_new) {
+  if (!is.null(weights_new)) {
+    return(check_weights(weights_new, n_new, "weights_new", allow_zero = TRUE))
+  }
+  if (!isTRUE(all.equal(weights, rep(weights[1], length(weights))))) {
+    cli_abort(c(
+      "{.arg weights_new} is needed when the weights are not all equal.",
+      "i" = "Give the weight of each new row, on the same scale as {.arg weights}."
+    ))
+  }
+  rep(weights[1], n_new)
 }
 
 # A test point may have weight zero: it then adds no mass at infinity.

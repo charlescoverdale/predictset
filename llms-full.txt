@@ -333,7 +333,7 @@ conformal_cv(
   x,
   y,
   model,
-  x_new = NULL,
+  x_new,
   alpha = 0.1,
   n_folds = 10,
   verbose = FALSE,
@@ -346,7 +346,7 @@ conformal_cv(
 - `x`: A numeric matrix or data frame of predictor variables.
 - `y`: A numeric vector of response values.
 - `model`: A fitted model object (e.g., from `lm()`), a `make_model()` specification, or a formula (which will fit a linear model).
-- `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise. If `NULL`, intervals are computed for the training data using leave-one-fold-out predictions. Note: when `x_new = NULL`, prediction intervals for training observations use a self-consistent approximation that does not carry the CV+ coverage guarantee; the returned object records this in `train_approximation`. For exact CV+ intervals, provide `x_new`.
+- `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `alpha`: Miscoverage level. Default `0.10` gives 90 percent prediction intervals.
 - `n_folds`: Number of cross-validation folds. Default `10`.
 - `verbose`: Logical. If `TRUE`, shows a progress bar during fold fitting. Default `FALSE`.
@@ -385,7 +385,7 @@ conformal_jackknife(
   x,
   y,
   model,
-  x_new = NULL,
+  x_new,
   alpha = 0.1,
   plus = TRUE,
   verbose = FALSE,
@@ -398,7 +398,7 @@ conformal_jackknife(
 - `x`: A numeric matrix or data frame of predictor variables.
 - `y`: A numeric vector of response values.
 - `model`: A fitted model object (e.g., from `lm()`), a `make_model()` specification, or a formula (which will fit a linear model).
-- `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise. If `NULL`, intervals are computed for the training data. These carry no guarantee, because nearly all the leave-one-out models have seen each row.
+- `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `alpha`: Miscoverage level. Default `0.10` gives 90 percent prediction intervals.
 - `plus`: Logical. If `TRUE` (default), uses the Jackknife+ method. If `FALSE`, uses the basic jackknife, which has no coverage guarantee (Barber et al. 2021, Theorem 2).
 - `verbose`: Logical. If `TRUE`, shows a progress bar during LOO fitting. Default `FALSE`.
@@ -829,7 +829,7 @@ conformal_weighted(
 - `model`: A fitted model object, a `make_model()` specification, or a formula.
 - `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `weights`: A numeric vector of importance weights for each observation in `x`, with length equal to `nrow(x)`. Weights must be non-negative. If `NULL`, uniform weights are used (equivalent to standard split conformal).
-- `weights_new`: A numeric vector of importance weights for each observation in `x_new`, with length equal to `nrow(x_new)`. A weight of zero is allowed. Supplying these gives the exact procedure of Tibshirani et al. (2019), in which each test point receives its own conformal quantile. If `NULL`, the mean calibration weight is substituted for every test point, which is an approximation (see Details).
+- `weights_new`: A numeric vector of importance weights for each observation in `x_new`, with length equal to `nrow(x_new)`. A weight of zero is allowed. Required unless all the `weights` are equal, when each new observation gets the same weight as the rest.
 - `alpha`: Miscoverage level. Default `0.10`.
 - `cal_fraction`: Fraction of data used for calibration. Default `0.5`.
 - `seed`: Optional random seed. Set for the duration of the call only; the global random stream is restored on exit.

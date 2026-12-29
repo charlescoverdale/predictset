@@ -1,5 +1,16 @@
 # predictset (development version)
 
+## Arguments that are now needed
+
+Three functions carried on without an input that their method needs, and gave intervals
+with no coverage guarantee. They now stop and ask for it.
+
+* `conformal_cv()` and `conformal_jackknife()` need `x_new`. Without it they gave
+  intervals for the training data, which the models had already seen.
+* `conformal_weighted()` needs `weights_new` when the weights are not all equal, and so
+  does `predict()` on its result. Without it, every new case got the same interval, so
+  the weights could not correct for the shift.
+
 ## Bug fixes
 
 These came from checking every exported function against a second version
@@ -67,10 +78,6 @@ the diagnostics.
 * Models that return a plain vector of probabilities for a single row, as
   `nnet::multinom()` does, work. They were an error.
 
-* `predict()` on a `conformal_weighted()` object warns whenever the weights are
-  unequal and `weights_new` is missing. It was silent when the object had been
-  made for one new row.
-
 * `predict()` stops when given an argument it does not use, such as `groups_new`
   for a split conformal object. It ignored them.
 
@@ -80,9 +87,6 @@ the diagnostics.
 
 * Printing a Mondrian object shows the quantile of each group. It showed the
   pooled quantile, which no interval used.
-
-* `conformal_jackknife()` without `x_new` marks its result as an approximation
-  for the training data, as `conformal_cv()` does.
 
 * `conformal_cqr()` no longer warns when `quantiles` does not span `1 - alpha`.
   Coverage holds for any pair, and Romano et al. (2019) advise tuning them.
@@ -113,8 +117,6 @@ the diagnostics.
 * `conformal_weighted()` with equal weights of any size gives the split
   conformal interval. Rounding could push the quantile one rank up: with 9
   calibration points and weights of 1/3 it was infinite instead of 1.61.
-  Without `weights_new` it uses the mean calibration weight, as documented,
-  rather than the mean of all the weights.
 
 * The rank of the conformal quantile no longer goes one too high through
   rounding: `alpha = 0.18` with 149 calibration points used the 124th score,

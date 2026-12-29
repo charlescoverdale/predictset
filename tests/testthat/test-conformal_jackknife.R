@@ -26,13 +26,10 @@ test_that("conformal_jackknife basic mode works", {
   expect_equal(result$method, "jackknife")
 })
 
-test_that("conformal_jackknife works without x_new", {
+test_that("conformal_jackknife needs x_new", {
   data <- make_regression_data(30, 2)
-
-  result <- conformal_jackknife(data$x, data$y, model = test_reg_model,
-                                  seed = 42)
-
-  expect_length(result$pred, 30)
+  expect_error(conformal_jackknife(data$x, data$y, model = test_reg_model), "x_new")
+  expect_error(conformal_jackknife(data$x, data$y, model = test_reg_model, x_new = NULL), "x_new")
 })
 
 test_that("jackknife+ produces different intervals from basic jackknife", {

@@ -257,21 +257,7 @@ test_that("weights_new gives a different quantile per test point", {
   expect_length(result$quantile_by_point, nrow(x_new))
 })
 
-test_that("omitting weights_new with varying weights warns", {
-  set.seed(56)
-  n <- 200
-  x <- matrix(rnorm(n), ncol = 1)
-  y <- x[, 1] + rnorm(n)
-  w <- exp(x[, 1])
-
-  expect_warning(
-    conformal_weighted(x, y, model = y ~ ., x_new = x[1:10, , drop = FALSE],
-                        weights = w, seed = 1),
-    "weights_new"
-  )
-})
-
-test_that("uniform weights do not warn and match split conformal", {
+test_that("uniform weights match split conformal", {
   set.seed(57)
   n <- 200
   x <- matrix(rnorm(n), ncol = 1)

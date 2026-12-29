@@ -30,8 +30,6 @@
 #' @param x_new A numeric matrix or data frame of new predictor variables.
 #'   Columns are matched to `x` by name when both have column names, and by
 #'   position otherwise.
-#'   If `NULL`, intervals are computed for the training data. These carry no
-#'   guarantee, because nearly all the leave-one-out models have seen each row.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction
 #'   intervals.
 #' @param plus Logical. If `TRUE` (default), uses the Jackknife+ method.
@@ -67,11 +65,12 @@
 #'
 #' @family regression methods
 #' @export
-conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
+conformal_jackknife <- function(x, y, model, x_new, alpha = 0.10,
                                  plus = TRUE, verbose = FALSE, seed = NULL) {
   columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
   plus <- validate_flag(plus, "plus")
   verbose <- validate_flag(verbose, "verbose")
@@ -109,23 +108,14 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
   # Fit full model on all data for point prediction
   fitted_all <- mod$train_fun(x, y)
 
-  # Determine test points
-  if (!is.null(x_new)) {
-    x_new <- validate_x_new(columns, x_new)
-    x_test <- x_new
-  } else {
-    x_test <- x
-  }
-
   # Full-model point predictions
-  yhat_all <- predict_reg(mod, fitted_all, x_test)
-  n_test <- nrow(x_test)
+  yhat_all <- predict_reg(mod, fitted_all, x_new)
 
   if (plus) {
     # Jackknife+ (Barber et al. 2021):
-    # For each test point j, compute yhat_{-i}(x_test_j) from each LOO model,
+    # For each test point j, compute yhat_{-i}(x_new_j) from each LOO model,
     # then lower = quantile of {yhat_{-i} - R_i}, upper = quantile of {yhat_{-i} + R_i}
-    intervals <- jackknife_plus_intervals(x_test, mod, loo_models,
+    intervals <- jackknife_plus_intervals(x_new, mod, loo_models,
                                           loo_residuals, alpha, n)
     lower <- intervals$lower
     upper <- intervals$upper
@@ -152,7 +142,6 @@ conformal_jackknife <- function(x, y, model, x_new = NULL, alpha = 0.10,
     model = mod,
     loo_models = loo_models,
     loo_residuals = loo_residuals,
-    train_approximation = is.null(x_new),
     columns = columns
   ), class = "predictset_reg")
 }

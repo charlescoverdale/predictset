@@ -47,11 +47,6 @@ print.predictset_reg <- function(x, ...) {
   bullets <- c(bullets,
     "*" = "Median interval width: {.val {round(median(interval_width(x)), 4)}}"
   )
-  if (isTRUE(x$train_approximation)) {
-    bullets <- c(bullets,
-      "!" = "Intervals are for the training data, which the models have seen, and carry no coverage guarantee. Supply {.arg x_new} for {method_label} intervals on new data."
-    )
-  }
   n_empty <- sum(x$lower > x$upper)
   if (n_empty > 0) {
     bullets <- c(bullets,

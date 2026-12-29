@@ -151,6 +151,4 @@ test_that("jackknife+ bounds use the exact ranks", {
   expect_equal(out$lower, -71)
   out <- cv_plus_intervals(matrix(0, 1, 1), mod, as.list(1:3), rep(1:3, 33), 1:99, 0.29, 99)
   expect_equal(unlist(out), c(lower = -71, upper = 71))
-  out <- cv_plus_intervals_train(numeric(99), rep(1:3, 33), 1:99, 0.29, 99)
-  expect_equal(c(out$lower[1], out$upper[1]), c(-71, 71))
 })

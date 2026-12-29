@@ -64,9 +64,10 @@ range  <- data.frame(lower = point - margin, upper = point + margin)
 range <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
 ```
 
-The package earns its place in the versions that come after: ranges that
-fit the case, coverage within each group, sets of categories, data in
-time order. Here it is beside three that cover part of the same ground:
+We built `predictset` to put the main published versions in one place,
+for any model. They include ranges that fit the case, coverage within
+each group, sets of categories, and data in time order. This is how it
+compares with three others:
 
 |  | **predictset** | [probably](https://probably.tidymodels.org/) | [conformalInference](https://github.com/ryantibs/conformal) | [MAPIE](https://github.com/scikit-learn-contrib/MAPIE) |
 |----|----|----|----|----|

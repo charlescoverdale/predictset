@@ -70,18 +70,24 @@ test_that("conformal_weighted achieves approximate coverage", {
   expect_gt(cov, 0.80)
 })
 
-test_that("without weights_new the mean calibration weight is used", {
-  d <- named_data(100)
+test_that("unequal weights need weights_new, and equal ones do not", {
+  d <- named_data(200)
+  z <- d$x[1:3, ]
   w <- exp(2 * d$x[, 1])
-  for (seed in 1:20) {
-    r <- suppressWarnings(conformal_weighted(d$x, d$y, y ~ ., d$x[1:2, ],
-                                             weights = w, seed = seed))
-    ord <- order(r$scores)
-    share <- cumsum(r$cal_weights[ord]) /
-      (sum(r$cal_weights) + mean(r$cal_weights))
-    want <- if (any(share >= 0.9)) sort(r$scores)[which(share >= 0.9)[1]] else Inf
-    expect_equal(r$quantile, want)
-  }
+  expect_error(conformal_weighted(d$x, d$y, y ~ ., z, weights = w), "weights_new")
+  made <- conformal_weighted(d$x, d$y, y ~ ., z, w, w[1:3], seed = 1)
+  expect_error(predict(made, z), "weights_new")
+  expect_equal(predict(made, z, weights_new = w[1:3])$upper, made$upper)
+
+  equal <- conformal_weighted(d$x, d$y, y ~ ., z, rep(1 / 3, 200), seed = 1)
+  split <- conformal_split(d$x, d$y, y ~ ., z, seed = 1)
+  expect_equal(equal$upper, split$upper)
+  expect_equal(predict(equal, z)$upper, split$upper)
+
+  # Made with equal weights but unequal new ones: a later row has weight 1 again
+  heavy <- conformal_weighted(d$x, d$y, y ~ ., z, rep(1, 200), c(1, 5, 500), seed = 1)
+  expect_equal(heavy$upper[3], Inf)
+  expect_equal(predict(heavy, z)$upper, split$upper)
 })
 
 test_that("a single test point can have weight zero", {

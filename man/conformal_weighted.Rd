@@ -35,11 +35,8 @@ conformal).}
 
 \item{weights_new}{A numeric vector of importance weights for each
 observation in \code{x_new}, with length equal to \code{nrow(x_new)}. A weight of
-zero is allowed. Supplying
-these gives the exact procedure of Tibshirani et al. (2019), in which
-each test point receives its own conformal quantile. If \code{NULL}, the mean
-calibration weight is substituted for every test point, which is an
-approximation (see Details).}
+zero is allowed. Required unless all the \code{weights} are equal, when each
+new observation gets the same weight as the rest.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10}.}
 
@@ -64,8 +61,8 @@ calibration scores to account for this shift.
 Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
 define the weighted conformal quantile using the test-point weight
 \eqn{w(X_{n+1})}, which is known at test time. Each test point therefore
-receives a different quantile, and that per-point adaptation is the mechanism by which the method corrects for
-covariate shift. Supply \code{weights_new} to obtain it.
+receives a different quantile, and that is how the method corrects for
+covariate shift. So \code{weights_new} is needed whenever the weights differ.
 
 The coverage guarantee holds when the weights are proportional to the true
 likelihood ratio of test to training covariates, over every covariate that
@@ -76,11 +73,6 @@ receives an infinite quantile: the point mass at \eqn{+\infty} carries more
 than \eqn{\alpha} of the weighted distribution, so no finite interval is
 justified there. That is the correct answer, and it flags test covariates
 the calibration set cannot support.
-
-When \code{weights_new} is \code{NULL} the mean calibration weight is used for every
-test point. This yields a single constant-width interval and does not carry
-the finite-sample guarantee; it is offered only as a fallback for when the
-likelihood ratio cannot be evaluated on the test covariates.
 }
 \examples{
 set.seed(42)

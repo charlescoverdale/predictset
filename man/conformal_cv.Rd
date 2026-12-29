@@ -8,7 +8,7 @@ conformal_cv(
   x,
   y,
   model,
-  x_new = NULL,
+  x_new,
   alpha = 0.1,
   n_folds = 10,
   verbose = FALSE,
@@ -25,13 +25,7 @@ specification, or a formula (which will fit a linear model).}
 
 \item{x_new}{A numeric matrix or data frame of new predictor variables.
 Columns are matched to \code{x} by name when both have column names, and by
-position otherwise.
-If \code{NULL}, intervals are computed for the training data using
-leave-one-fold-out predictions. Note: when \code{x_new = NULL}, prediction
-intervals for training observations use a self-consistent approximation
-that does not carry the CV+ coverage guarantee; the returned object
-records this in \code{train_approximation}. For exact CV+ intervals, provide
-\code{x_new}.}
+position otherwise.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10} gives 90 percent prediction
 intervals.}

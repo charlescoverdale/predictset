@@ -32,12 +32,6 @@
 #' @param x_new A numeric matrix or data frame of new predictor variables.
 #'   Columns are matched to `x` by name when both have column names, and by
 #'   position otherwise.
-#'   If `NULL`, intervals are computed for the training data using
-#'   leave-one-fold-out predictions. Note: when `x_new = NULL`, prediction
-#'   intervals for training observations use a self-consistent approximation
-#'   that does not carry the CV+ coverage guarantee; the returned object
-#'   records this in `train_approximation`. For exact CV+ intervals, provide
-#'   `x_new`.
 #' @param alpha Miscoverage level. Default `0.10` gives 90 percent prediction
 #'   intervals.
 #' @param n_folds Number of cross-validation folds. Default `10`.
@@ -72,11 +66,12 @@
 #'
 #' @family regression methods
 #' @export
-conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
+conformal_cv <- function(x, y, model, x_new, alpha = 0.10,
                           n_folds = 10, verbose = FALSE, seed = NULL) {
   columns <- x_columns(x)
   x <- validate_x(x, "x")
   y <- validate_y_reg(y)
+  x_new <- validate_x_new(columns, x_new)
   alpha <- validate_alpha(alpha)
   n <- nrow(x)
 
@@ -96,7 +91,7 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
     fold_ids[folds[[k]]] <- k
   }
 
-  # Fit K fold models, compute LOO predictions and residuals
+  # Fit K fold models, compute held-out predictions and residuals
   fold_models <- vector("list", n_folds)
   loo_preds <- numeric(n)
 
@@ -120,18 +115,9 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
   fitted_all <- mod$train_fun(x, y)
 
   # Compute CV+ intervals
-  if (!is.null(x_new)) {
-    x_new <- validate_x_new(columns, x_new)
-    yhat_full <- predict_reg(mod, fitted_all, x_new)
-    intervals <- cv_plus_intervals(x_new, mod, fold_models, fold_ids,
-                                    residuals, alpha, n)
-  } else {
-    yhat_full <- predict_reg(mod, fitted_all, x, "training data")
-    # For training data: observation i in fold k uses loo_preds[i] as its
-    # fold prediction, so we can compute intervals directly
-    intervals <- cv_plus_intervals_train(loo_preds, fold_ids, residuals,
-                                          alpha, n)
-  }
+  yhat_full <- predict_reg(mod, fitted_all, x_new)
+  intervals <- cv_plus_intervals(x_new, mod, fold_models, fold_ids,
+                                  residuals, alpha, n)
 
   # Summary quantile for display (median half-width)
   half_widths <- (intervals$upper - intervals$lower) / 2
@@ -152,7 +138,6 @@ conformal_cv <- function(x, y, model, x_new = NULL, alpha = 0.10,
     fold_models = fold_models,
     fold_ids = fold_ids,
     residuals = residuals,
-    train_approximation = is.null(x_new),
     columns = columns
   ), class = "predictset_reg")
 }
@@ -201,69 +186,6 @@ cv_plus_intervals <- function(x_new, mod, fold_models, fold_ids, residuals,
     lower[j] <- order_stat(sort(lower_values), k_lo, "lower")
     upper[j] <- order_stat(sort(upper_values), k_hi, "upper")
   }
-
-  list(lower = lower, upper = upper)
-}
-
-
-#' Compute CV+ intervals for training data
-#'
-#' For training observation `i` in fold `k(i)`, the fold prediction at `x_i` is
-#' already stored in `loo_preds[i]`. For the interval contribution from
-#' observation `j` (in fold `k(j)`), we need `yhat_{-k(j)}(x_i)`. Since we are
-#' computing intervals at `x_i` (a training point), the fold prediction for
-#' observation `j` at point `x_i` comes from model `k(j)`.
-#'
-#' However, recomputing all n*K predictions would be expensive. Instead, for
-#' training data, we use a simplification: observation i gets its interval
-#' from the same quantile construction, but using loo_preds to define the
-#' fold predictions.
-#'
-#' @param loo_preds Numeric vector of leave-fold-out predictions for training
-#'   data.
-#' @param fold_ids Integer vector mapping each training obs to its fold.
-#' @param residuals Numeric vector of leave-fold-out residuals.
-#' @param alpha Miscoverage level.
-#' @param n Number of training observations.
-#'
-#' @return List with `lower` and `upper` numeric vectors.
-#'
-#' @noRd
-cv_plus_intervals_train <- function(loo_preds, fold_ids, residuals, alpha, n) {
-  # For training data, each observation i's interval is based on:
-  # - Its own LOO prediction from its fold model: loo_preds[i]
-  # - But the CV+ formula still uses ALL training observations
-  #   For observation j's contribution at point x_i, we would need
-
-  #   yhat_{-k(j)}(x_i), which is only = loo_preds[i] when k(j) = k(i).
-  #
-  # The exact approach would require n * n_folds predictions. For training
-  # data, we use a self-consistent approximation: the interval for
-  # observation i uses loo_preds[i] as the center (since that's the
-  # leave-fold-out prediction for that point), and applies the standard
-  # CV+ quantile logic with all residuals.
-  #
-  # This is equivalent to: for each training point i,
-  # lower_value_j = loo_preds[i] - R_j for all j
-  # upper_value_j = loo_preds[i] + R_j for all j
-  # Then take quantiles.
-
-  # floor(alpha (n + 1)) and ceiling((1 - alpha)(n + 1)) add up to n + 1
-  k_hi <- conformal_rank(n, alpha)
-  k_lo <- n + 1 - k_hi
-
-  sorted_resid <- sort(residuals)
-  # lower = loo_preds[i] - sorted_resid[n - k_lo + 1] (since subtracting
-  # residual and taking low quantile = center - high quantile of residuals)
-  # upper = loo_preds[i] + sorted_resid[min(k_hi, n)]
-
-  q_upper <- order_stat(sorted_resid, k_hi, "upper")
-  # For lower: the k_lo-th smallest of (center - R_j) = center - (k_lo-th
-  # largest of R_j) = center - sorted_resid[n - k_lo + 1]
-  q_lower <- order_stat(sorted_resid, n - k_lo + 1L, "upper")
-
-  lower <- loo_preds - q_lower
-  upper <- loo_preds + q_upper
 
   list(lower = lower, upper = upper)
 }
