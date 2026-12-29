@@ -95,11 +95,8 @@ conformal).</p></dd>
 <dt id="arg-weights-new">weights_new<a class="anchor" aria-label="anchor" href="#arg-weights-new"></a></dt>
 <dd><p>A numeric vector of importance weights for each
 observation in <code>x_new</code>, with length equal to <code>nrow(x_new)</code>. A weight of
-zero is allowed. Supplying
-these gives the exact procedure of Tibshirani et al. (2019), in which
-each test point receives its own conformal quantile. If <code>NULL</code>, the mean
-calibration weight is substituted for every test point, which is an
-approximation (see Details).</p></dd>
+zero is allowed. Required unless all the <code>weights</code> are equal, when each
+new observation gets the same weight as the rest.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -127,8 +124,8 @@ the full vector.</p>
     <p>Tibshirani et al. (2019), Corollary 1 and equation 10 of the arXiv version,
 define the weighted conformal quantile using the test-point weight
 \(w(X_{n+1})\), which is known at test time. Each test point therefore
-receives a different quantile, and that per-point adaptation is the mechanism by which the method corrects for
-covariate shift. Supply <code>weights_new</code> to obtain it.</p>
+receives a different quantile, and that is how the method corrects for
+covariate shift. So <code>weights_new</code> is needed whenever the weights differ.</p>
 <p>The coverage guarantee holds when the weights are proportional to the true
 likelihood ratio of test to training covariates, over every covariate that
 shifts. With estimated weights it is approximate.</p>
@@ -137,10 +134,6 @@ receives an infinite quantile: the point mass at \(+\infty\) carries more
 than \(\alpha\) of the weighted distribution, so no finite interval is
 justified there. That is the correct answer, and it flags test covariates
 the calibration set cannot support.</p>
-<p>When <code>weights_new</code> is <code>NULL</code> the mean calibration weight is used for every
-test point. This yields a single constant-width interval and does not carry
-the finite-sample guarantee; it is offered only as a fallback for when the
-likelihood ratio cannot be evaluated on the test covariates.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

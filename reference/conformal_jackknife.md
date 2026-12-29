@@ -11,7 +11,7 @@ conformal_jackknife(
   x,
   y,
   model,
-  x_new = NULL,
+  x_new,
   alpha = 0.1,
   plus = TRUE,
   verbose = FALSE,
@@ -40,9 +40,7 @@ conformal_jackknife(
 
   A numeric matrix or data frame of new predictor variables. Columns are
   matched to `x` by name when both have column names, and by position
-  otherwise. If `NULL`, intervals are computed for the training data.
-  These carry no guarantee, because nearly all the leave-one-out models
-  have seen each row.
+  otherwise.
 
 - alpha:
 

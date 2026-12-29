@@ -1,48 +1,34 @@
 # predictset
 
-Put a range around any model’s predictions, and know how often the range
-will be right.
+**This package is experimental.** The methods are published, but the
+field is new and the functions may change.
 
-## A prediction is one number. How wrong could it be?
+Put a range around the predictions of any model, with a guarantee of how
+often the range is right. The method is called conformal prediction.
 
-Ask a model what an American graduate with ten years of experience
-earns, and it gives you one figure: about USD 1,200 a week, on data from
-the 2000 census. It does not say whether to expect USD 1,100 to 1,300 or
-USD 100 to 3,000. For most decisions that is the part that matters.
+## What is conformal prediction?
 
-The usual ways to get a range lean on assumptions. The textbook formula
-for a regression takes the errors to be bell-shaped, with the same
-spread for everyone. Pay is not like that. On these data, the textbook
-90% range holds the true figure 98 per cent of the time: it is far too
-wide. Many machine learning models give no range at all.
-
-**Conformal prediction** gets the range from the model’s own track
-record instead:
+Most models give one number for each prediction, and don’t say how far
+off it might be. Conformal prediction works out a range from the errors
+that the model made on data it had not seen:
 
 1.  Set aside part of the data, and fit the model on the rest
-2.  See how far off the model is on the part it has not seen
+2.  Measure how far off the model is on the part it has not seen
 3.  For a 90% range, find the error that 90% of those cases stay within,
-    and add and subtract it from every new prediction
+    and add and subtract it from each new prediction
 
-That is all there is to the simplest version, and it comes with a
-guarantee. The range holds the true value at least 90% of the time, for
-any model and any shape of data, in small samples as well as large ones.
-A poor model still gets honest ranges. They are just wide.
+The range holds the true value at least 90% of the time, for any model
+and any shape of data. There are some limits:
 
-The catch is in what the guarantee asks for and what it leaves out:
+- New cases must be like the old ones. Data that arrive over time often
+  break this
+- The guarantee holds on average. The range can be right more often for
+  one group than for another
+- The simplest range has the same width for every case
 
-- **New cases must be like the old ones.** More exactly, the order of
-  old and new cases must carry no information. Data that arrive over
-  time often break this
-- **It holds on average.** The range can be right 97% of the time for
-  one group and 80% for another
-- **The simplest range has the same width for everyone,** however easy
-  or hard the case
-
-Much of the research since has gone into versions that deal with these.
-`predictset` puts the main ones behind functions that work in much the
-same way, for numbers (a prediction interval) and for categories (a
-prediction set), with tools to check the result.
+`predictset` has this method, and the main published versions that deal
+with those limits. It works for numbers, where the result is an
+interval, and for categories, where it is a set.
 
 ## How is this different from what already exists?
 
@@ -62,9 +48,10 @@ range  <- data.frame(lower = point - margin, upper = point + margin)
 range <- conformal_split(x, y, model = y ~ ., x_new = x_new, alpha = 0.10)
 ```
 
-The package earns its place in the versions that come after: ranges that
-fit the case, coverage within each group, sets of categories, data in
-time order. Here it is beside three that cover part of the same ground:
+We built `predictset` to put the main published versions in one place,
+for any model. They include ranges that fit the case, coverage within
+each group, sets of categories, and data in time order. This is how it
+compares with three others:
 
 |  | **predictset** | [probably](https://probably.tidymodels.org/) | [conformalInference](https://github.com/ryantibs/conformal) | [MAPIE](https://github.com/scikit-learn-contrib/MAPIE) |
 |----|----|----|----|----|
@@ -225,6 +212,8 @@ width for everyone is too wide for the first and too narrow for the
 second. The fitted range widens with experience. It is mostly narrower
 for the first and wider for the
 second.](reference/figures/README-earnings-1.png)
+
+_(The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/predictset/blob/main/README.Rmd).)
 
 The two ranges are right about equally often, but the fitted one is
 narrower where pay is predictable and wider where it is not. Nobody is

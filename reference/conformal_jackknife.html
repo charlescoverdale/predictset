@@ -50,7 +50,7 @@ finite-sample coverage guarantee.</p>
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">y</span>,</span>
 <span>  <span class="va">model</span>,</span>
-<span>  x_new <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  <span class="va">x_new</span>,</span>
 <span>  alpha <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  plus <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -78,9 +78,7 @@ specification, or a formula (which will fit a linear model).</p></dd>
 <dt id="arg-x-new">x_new<a class="anchor" aria-label="anchor" href="#arg-x-new"></a></dt>
 <dd><p>A numeric matrix or data frame of new predictor variables.
 Columns are matched to <code>x</code> by name when both have column names, and by
-position otherwise.
-If <code>NULL</code>, intervals are computed for the training data. These carry no
-guarantee, because nearly all the leave-one-out models have seen each row.</p></dd>
+position otherwise.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>

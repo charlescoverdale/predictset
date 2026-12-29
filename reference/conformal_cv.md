@@ -12,7 +12,7 @@ conformal_cv(
   x,
   y,
   model,
-  x_new = NULL,
+  x_new,
   alpha = 0.1,
   n_folds = 10,
   verbose = FALSE,
@@ -41,12 +41,7 @@ conformal_cv(
 
   A numeric matrix or data frame of new predictor variables. Columns are
   matched to `x` by name when both have column names, and by position
-  otherwise. If `NULL`, intervals are computed for the training data
-  using leave-one-fold-out predictions. Note: when `x_new = NULL`,
-  prediction intervals for training observations use a self-consistent
-  approximation that does not carry the CV+ coverage guarantee; the
-  returned object records this in `train_approximation`. For exact CV+
-  intervals, provide `x_new`.
+  otherwise.
 
 - alpha:
 

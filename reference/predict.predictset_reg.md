@@ -35,8 +35,8 @@ A data frame with columns `pred`, `lower`, and `upper`.
 
 ## Details
 
-A weighted object predicted without `weights_new` gets one quantile for
-every row, with a warning. That is not the exact method.
+A weighted object needs `weights_new`, unless all the weights it was
+made with are equal.
 
 ## Examples
 

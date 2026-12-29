@@ -2,6 +2,22 @@
 
 ## predictset (development version)
 
+### Arguments that are now needed
+
+Three functions carried on without an input that their method needs, and
+gave intervals with no coverage guarantee. They now stop and ask for it.
+
+- [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md)
+  and
+  [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)
+  need `x_new`. Without it they gave intervals for the training data,
+  which the models had already seen.
+- [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
+  needs `weights_new` when the weights are not all equal, and so does
+  [`predict()`](https://rdrr.io/r/stats/predict.html) on its result.
+  Without it, every new case got the same interval, so the weights could
+  not correct for the shift.
+
 ### Bug fixes
 
 These came from checking every exported function against a second
@@ -89,11 +105,6 @@ diagnostics.
   as [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html)
   does, work. They were an error.
 
-- [`predict()`](https://rdrr.io/r/stats/predict.html) on a
-  [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
-  object warns whenever the weights are unequal and `weights_new` is
-  missing. It was silent when the object had been made for one new row.
-
 - [`predict()`](https://rdrr.io/r/stats/predict.html) stops when given
   an argument it does not use, such as `groups_new` for a split
   conformal object. It ignored them.
@@ -104,12 +115,6 @@ diagnostics.
 
 - Printing a Mondrian object shows the quantile of each group. It showed
   the pooled quantile, which no interval used.
-
-- [`conformal_jackknife()`](https://charlescoverdale.github.io/predictset/reference/conformal_jackknife.md)
-  without `x_new` marks its result as an approximation for the training
-  data, as
-  [`conformal_cv()`](https://charlescoverdale.github.io/predictset/reference/conformal_cv.md)
-  does.
 
 - [`conformal_cqr()`](https://charlescoverdale.github.io/predictset/reference/conformal_cqr.md)
   no longer warns when `quantiles` does not span `1 - alpha`. Coverage
@@ -147,9 +152,7 @@ diagnostics.
 - [`conformal_weighted()`](https://charlescoverdale.github.io/predictset/reference/conformal_weighted.md)
   with equal weights of any size gives the split conformal interval.
   Rounding could push the quantile one rank up: with 9 calibration
-  points and weights of 1/3 it was infinite instead of 1.61. Without
-  `weights_new` it uses the mean calibration weight, as documented,
-  rather than the mean of all the weights.
+  points and weights of 1/3 it was infinite instead of 1.61.
 
 - The rank of the conformal quantile no longer goes one too high through
   rounding: `alpha = 0.18` with 149 calibration points used the 124th
