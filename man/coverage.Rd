@@ -22,6 +22,8 @@ predictions.}
 \value{
 A single numeric value between 0 and 1 representing the empirical
 coverage rate, or \code{NA} with a warning if any value of \code{y_true} is missing.
+Class labels must be written as in the training data. It stops when none of them
+is, and warns when some are not, which count as not covered.
 }
 \description{
 Computes the fraction of true values that fall within the prediction

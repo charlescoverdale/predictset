@@ -224,3 +224,15 @@ test_that("conformal_aci() names the missing steps", {
   expect_error(conformal_aci(c(1, 2, 3), c(1, NA, 3)), "Missing at: 2")
   expect_error(conformal_aci(c(1, 2, NA), c(1, 2, 3)), "Missing at: 3")
 })
+
+test_that("the unit of the outcome does not change which steps are covered", {
+  # Whole numbers add up exactly and tenths do not, so outcomes that sit on a bound
+  # were misses in one and not in the other
+  set.seed(4)
+  pred <- sample(1:20, 1000, TRUE)
+  y <- pred + sample(-9:9, 1000, TRUE)
+  whole <- conformal_aci(pred, y, alpha = 0.1)
+  tenths <- conformal_aci(pred / 10, y / 10, alpha = 0.1)
+  expect_identical(tenths$covered, whole$covered)
+  expect_equal(tenths$lower, whole$lower / 10)
+})

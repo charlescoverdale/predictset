@@ -10,6 +10,8 @@
 #'
 #' @return A single numeric value between 0 and 1 representing the empirical
 #'   coverage rate, or `NA` with a warning if any value of `y_true` is missing.
+#'   Class labels must be written as in the training data. It stops when none of them
+#'   is, and warns when some are not, which count as not covered.
 #'
 #' @examples
 #' set.seed(42)
@@ -36,7 +38,7 @@ coverage.predictset_reg <- function(object, y_true) {
   }
   check_numeric_truth(y_true)
   warn_missing_truth(y_true)
-  mean(y_true >= object$lower & y_true <= object$upper)
+  mean(in_bounds(y_true, object$pred, object$lower, object$upper))
 }
 
 #' @rdname coverage
@@ -46,8 +48,38 @@ coverage.predictset_class <- function(object, y_true) {
   if (length(y_true) != length(object$sets)) {
     cli_abort("{.arg y_true} must have the same length as the number of predictions ({length(object$sets)}).")
   }
+  check_label_truth(y_true, object$classes)
   warn_missing_truth(y_true)
   mean(label_covered(y_true, object$sets))
+}
+
+# Is each value in its interval? The bounds are a prediction plus or minus an earlier
+# error, so a value that sits exactly on a bound can come out 1e-16 beyond it. That
+# happens when few outcomes are possible, as with prices or counts.
+in_bounds <- function(y_true, pred, lower, upper) {
+  margin <- 1e-12 * pmax(abs(y_true), abs(pred))
+  y_true >= lower - margin & y_true <= upper + margin
+}
+
+# Labels written another way than the model's classes, such as 1 for "yes", are in
+# no set, which would read as a coverage of 0.
+check_label_truth <- function(y_true, classes) {
+  y_true <- as.character(y_true)
+  known <- y_true[!is.na(y_true)] %in% classes
+  unknown <- unique(y_true[!is.na(y_true)][!known])
+  if (length(unknown) == 0) {
+    return(invisible(NULL))
+  }
+  if (!any(known)) {
+    cli_abort(c(
+      "None of the labels in {.arg y_true} is a class of the model.",
+      "x" = "Labels: {.val {unknown}}. Classes: {.val {classes}}."
+    ))
+  }
+  cli_warn(c(
+    "{sum(!known)} value{?s} of {.arg y_true} {?is/are} not a class of the model, and count{?s/} as not covered.",
+    "x" = "Not a class: {.val {unknown}}. Classes: {.val {classes}}."
+  ))
 }
 
 # Text is compared with numbers as text, which gives a wrong answer in silence.
@@ -193,7 +225,13 @@ coverage_by_group <- function(object, y_true, groups) {
   if (length(groups) != n_pred) {
     cli_abort("{.arg groups} must have the same length as the number of predictions ({n_pred}).")
   }
-  if (inherits(object, "predictset_reg")) check_numeric_truth(y_true)
+  if (inherits(object, "predictset_reg")) {
+    check_numeric_truth(y_true)
+    covered <- in_bounds(y_true, object$pred, object$lower, object$upper)
+  } else {
+    check_label_truth(y_true, object$classes)
+    covered <- label_covered(y_true, object$sets)
+  }
 
   warn_missing_truth(y_true)
   n_dropped <- sum(is.na(groups))
@@ -214,15 +252,9 @@ coverage_by_group <- function(object, y_true, groups) {
     idx <- which(groups == g)
     if (length(idx) == 0) next
 
-    if (inherits(object, "predictset_reg")) {
-      cov_g <- mean(y_true[idx] >= object$lower[idx] & y_true[idx] <= object$upper[idx])
-    } else {
-      cov_g <- mean(label_covered(y_true[idx], object$sets[idx]))
-    }
-
     result <- rbind(result, data.frame(
       group = g,
-      coverage = cov_g,
+      coverage = mean(covered[idx]),
       n = length(idx),
       target = target,
       stringsAsFactors = FALSE
@@ -294,7 +326,7 @@ coverage_by_bin <- function(object, y_true, bins = 10) {
   bin_ids <- as.integer(cut(object$pred, breaks = breaks, include.lowest = TRUE))
 
   widths <- interval_width(object)
-  covered <- y_true >= object$lower & y_true <= object$upper
+  covered <- in_bounds(y_true, object$pred, object$lower, object$upper)
 
   result <- data.frame(
     bin = integer(),

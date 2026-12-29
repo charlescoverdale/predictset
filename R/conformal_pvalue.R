@@ -167,7 +167,7 @@ conformal_aci <- function(y_pred, y_true, alpha = 0.10, gamma = 0.005) {
     }
 
     # Check coverage
-    covered[t] <- (y_true[t] >= lower[t]) && (y_true[t] <= upper[t])
+    covered[t] <- in_bounds(y_true[t], y_pred[t], lower[t], upper[t])
     residuals[t] <- abs(y_true[t] - y_pred[t])
 
     # Gibbs and Candes (2021), Eq. 2: alpha_{t+1} = alpha_t + gamma(alpha - err_t).

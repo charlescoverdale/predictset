@@ -178,3 +178,36 @@ test_that("coverage_by_group() says when it leaves rows out", {
                  "100 rows with no group")
   expect_equal(by$n, 200)
 })
+
+test_that("coverage() does not take labels of another kind as misses in silence", {
+  d <- class_data(300)
+  new <- class_data(400, seed = 2)
+  r <- conformal_lac(d$x, d$y, softmax_model, new$x, seed = 1)
+  expect_error(coverage(r, as.integer(new$y)), "None of the labels")
+  expect_error(coverage_by_group(r, as.integer(new$y), new$g), "None of the labels")
+
+  some <- as.character(new$y)
+  some[1:10] <- "typo"
+  right <- mapply(`%in%`, some, r$sets)
+  expect_warning(cov <- coverage(r, some), "10 values.*typo")
+  expect_equal(cov, mean(right))
+  expect_warning(by <- coverage_by_group(r, some, new$g), "typo")
+  expect_equal(by$coverage, as.numeric(tapply(right, new$g, mean)))
+  expect_no_warning(coverage(r, new$y))
+})
+
+test_that("an outcome exactly on a bound is inside the interval", {
+  # The bound is a prediction plus or minus an earlier error. 0.2 + (0.9 - 0.2)
+  # is 0.9, and 1.1 - (1.1 - 0.1) is 0.1, on paper only
+  pred <- c(0.2, 1.1, 0.2)
+  error <- c(0.9 - 0.2, 1.1 - 0.1, 0.9 - 0.2)
+  r <- structure(list(pred = pred, lower = pred - error, upper = pred + error,
+                      alpha = 0.1), class = "predictset_reg")
+  y <- c(0.9, 0.1, 0.9 + 1e-9)
+  expect_false(any(y >= r$lower & y <= r$upper))
+  expect_equal(coverage(r, y), 2 / 3)
+  expect_equal(coverage_by_group(r, y, 1:3)$coverage, c(1, 1, 0))
+  r$lower[3] <- -Inf
+  r$upper[3] <- Inf
+  expect_equal(coverage(r, y), 1)
+})
