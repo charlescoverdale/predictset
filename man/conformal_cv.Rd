@@ -39,7 +39,8 @@ Default \code{FALSE}.}
 }
 \value{
 A \code{predictset_reg} object. See \code{\link[=conformal_split]{conformal_split()}} for details.
-The \code{method} component is \code{"cv_plus"}. The object also stores
+The \code{method} component is \code{"cv_plus"}. CV+ has no single quantile, so
+\code{quantile} is half the median width of the intervals. The object also stores
 \code{fold_models} (list of K fitted models), \code{fold_ids} (integer vector
 mapping each observation to its fold), and \code{residuals} (leave-fold-out
 absolute residuals), which are needed by the \code{\link[=predict]{predict()}} method to

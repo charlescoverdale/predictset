@@ -34,7 +34,8 @@ position otherwise.}
 observation in \code{x}.}
 
 \item{groups_new}{A factor or character vector of group labels for each
-observation in \code{x_new}.}
+observation in \code{x_new}. For a group that is not in \code{groups} the set holds every
+class, as for one with too few cases, and there is a warning.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10}.}
 
@@ -82,6 +83,10 @@ result <- conformal_mondrian_class(x, y, model = clf, x_new = x_new,
 print(result)
 }
 
+}
+\references{
+Vovk, V., Gammerman, A. and Shafer, G. (2005).
+\emph{Algorithmic Learning in a Random World}. Springer.
 }
 \seealso{
 Other classification methods:

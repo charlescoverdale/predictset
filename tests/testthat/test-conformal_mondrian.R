@@ -213,3 +213,22 @@ test_that("rows with no group get a warning", {
     "missing for 100 of 400 rows"
   )
 })
+
+test_that("a group never seen gets no finite interval, like one with too few cases", {
+  set.seed(1)
+  x <- matrix(rnorm(400), ncol = 2)
+  groups <- rep(c("a", "b"), 100)
+  x_new <- matrix(rnorm(6), ncol = 2)
+  expect_warning(
+    r <- conformal_mondrian(x, x[, 1] + rnorm(200), test_reg_model, x_new, groups, c("a", "b", "c"), seed = 1),
+    "not seen during calibration"
+  )
+  expect_equal(is.finite(r$upper), c(TRUE, TRUE, FALSE))
+  expect_equal(is.finite(r$lower), c(TRUE, TRUE, FALSE))
+  data <- make_classification_data(200, 2, n_classes = 2)
+  expect_warning(
+    s <- conformal_mondrian_class(data$x, data$y, test_class_model_binary, x_new, groups, c("a", "b", "c"), seed = 1),
+    "not seen during calibration"
+  )
+  expect_length(s$sets[[3]], 2)
+})

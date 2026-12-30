@@ -20,6 +20,10 @@
 #' pvals <- conformal_pvalue(cal_scores, new_scores)
 #' print(pvals)
 #'
+#' @references
+#' Vovk, V., Gammerman, A. and Shafer, G. (2005).
+#' *Algorithmic Learning in a Random World*. Springer.
+#'
 #' @family diagnostics
 #' @export
 conformal_pvalue <- function(scores, new_scores) {

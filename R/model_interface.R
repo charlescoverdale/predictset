@@ -126,9 +126,22 @@ glm_binomial_probs <- function(object, x_new) {
 LINK_SCALE_CLASSES <- c("glm", "merMod", "glmmTMB", "speedglm", "glmnet",
                         "cv.glmnet")
 
+# Any other class is asked: if the first choice for `type` in its predict() method is
+# "link", that is what it returns by default. This covers glmmPQL, gbm and earth.
+predicts_link <- function(object) {
+  if (inherits(object, LINK_SCALE_CLASSES)) return(TRUE)
+  for (cl in class(object)) {
+    method <- utils::getS3method("predict", cl, optional = TRUE)
+    if (is.null(method)) next
+    choices <- tryCatch(eval(formals(method)$type, environment(method)), error = function(e) NULL)
+    return(is.character(choices) && length(choices) > 0L && choices[[1L]] == "link")
+  }
+  FALSE
+}
+
 predict_response <- function(object, x_new) {
   newdata <- as.data.frame(x_new)
-  as.numeric(if (inherits(object, LINK_SCALE_CLASSES)) {
+  as.numeric(if (predicts_link(object)) {
     stats::predict(object, newdata = newdata, type = "response")
   } else {
     stats::predict(object, newdata = newdata)

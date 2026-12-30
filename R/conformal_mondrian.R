@@ -15,7 +15,8 @@
 #' @param groups A factor or character vector of group labels for each
 #'   observation in `x`, with length equal to `nrow(x)`.
 #' @param groups_new A factor or character vector of group labels for each
-#'   observation in `x_new`, with length equal to `nrow(x_new)`.
+#'   observation in `x_new`, with length equal to `nrow(x_new)`. A group that is not
+#'   in `groups` gets an endless interval, like one with too few cases, and a warning.
 #' @param alpha Miscoverage level. Default `0.10`.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param seed Optional random seed.
@@ -117,7 +118,7 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
   upper <- numeric(n_new)
 
   for (i in seq_len(n_new)) {
-    q_i <- group_quantile_for(groups_new[i], group_quantiles, pooled_q)
+    q_i <- group_quantile_for(groups_new[i], group_quantiles)
     lower[i] <- yhat_new[i] - q_i
     upper[i] <- yhat_new[i] + q_i
   }
@@ -157,7 +158,8 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
 #' @param groups A factor or character vector of group labels for each
 #'   observation in `x`.
 #' @param groups_new A factor or character vector of group labels for each
-#'   observation in `x_new`.
+#'   observation in `x_new`. For a group that is not in `groups` the set holds every
+#'   class, as for one with too few cases, and there is a warning.
 #' @param alpha Miscoverage level. Default `0.10`.
 #' @param cal_fraction Fraction of data used for calibration. Default `0.5`.
 #' @param allow_empty Logical. If `FALSE` (the default), an empty prediction
@@ -168,6 +170,10 @@ conformal_mondrian <- function(x, y, model, x_new, groups, groups_new,
 #' @return A `predictset_class` object. See [conformal_lac()] for
 #'   details. The `method` component is `"mondrian"`. Additional components
 #'   include `groups_new` and `group_quantiles`.
+#'
+#' @references
+#' Vovk, V., Gammerman, A. and Shafer, G. (2005).
+#' *Algorithmic Learning in a Random World*. Springer.
 #'
 #' @examples
 #' set.seed(42)
@@ -268,7 +274,7 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
   validate_probs(probs_new, levels(y), "probability matrix for x_new")
 
   q_new <- vapply(groups_new, group_quantile_for, numeric(1),
-                  group_quantiles = group_quantiles, pooled_q = pooled_q)
+                  group_quantiles = group_quantiles)
   result <- build_lac_sets(probs_new, q_new, allow_empty = allow_empty)
 
   structure(list(
@@ -291,18 +297,18 @@ conformal_mondrian_class <- function(x, y, model, x_new, groups, groups_new,
 }
 
 
-# Look up a group's conformal quantile, falling back to the pooled quantile for
-# a group never seen during calibration.
-group_quantile_for <- function(g, group_quantiles, pooled_q) {
+# Look up a group's conformal quantile. A group never seen has no calibration data,
+# so it is treated like one with too few: no finite interval has its guarantee.
+group_quantile_for <- function(g, group_quantiles) {
   g <- as.character(g)
   if (g %in% names(group_quantiles)) {
     return(group_quantiles[[g]])
   }
   cli_warn(c(
     "Group {.val {g}} was not seen during calibration.",
-    "i" = "Using the pooled quantile, which carries no group-conditional guarantee for this group."
+    "i" = "Its interval is unbounded, or its set holds every class. Collect data for this group, or merge it into another."
   ))
-  pooled_q
+  Inf
 }
 
 # A row without a group helps to fit the model, but no group's quantile uses it.

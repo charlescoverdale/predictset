@@ -354,7 +354,7 @@ conformal_cv(
 
 **Returns**
 
-A `predictset_reg` object. See `conformal_split()` for details. The `method` component is `"cv_plus"`. The object also stores `fold_models` (list of K fitted models), `fold_ids` (integer vector mapping each observation to its fold), and `residuals` (leave-fold-out absolute residuals), which are needed by the `predict()` method to compute CV+ intervals for new data.
+A `predictset_reg` object. See `conformal_split()` for details. The `method` component is `"cv_plus"`. CV+ has no single quantile, so `quantile` is half the median width of the intervals. The object also stores `fold_models` (list of K fitted models), `fold_ids` (integer vector mapping each observation to its fold), and `residuals` (leave-fold-out absolute residuals), which are needed by the `predict()` method to compute CV+ intervals for new data.
 
 **Example**
 
@@ -528,7 +528,7 @@ conformal_mondrian(
 - `model`: A fitted model object, a `make_model()` specification, or a formula.
 - `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `groups`: A factor or character vector of group labels for each observation in `x`, with length equal to `nrow(x)`.
-- `groups_new`: A factor or character vector of group labels for each observation in `x_new`, with length equal to `nrow(x_new)`.
+- `groups_new`: A factor or character vector of group labels for each observation in `x_new`, with length equal to `nrow(x_new)`. A group that is not in `groups` gets an endless interval, like one with too few cases, and a warning.
 - `alpha`: Miscoverage level. Default `0.10`.
 - `cal_fraction`: Fraction of data used for calibration. Default `0.5`.
 - `seed`: Optional random seed.
@@ -586,7 +586,7 @@ conformal_mondrian_class(
 - `model`: A `make_model()` specification with `type = "classification"`, or a fitted model object.
 - `x_new`: A numeric matrix or data frame of new predictor variables. Columns are matched to `x` by name when both have column names, and by position otherwise.
 - `groups`: A factor or character vector of group labels for each observation in `x`.
-- `groups_new`: A factor or character vector of group labels for each observation in `x_new`.
+- `groups_new`: A factor or character vector of group labels for each observation in `x_new`. For a group that is not in `groups` the set holds every class, as for one with too few cases, and there is a warning.
 - `alpha`: Miscoverage level. Default `0.10`.
 - `cal_fraction`: Fraction of data used for calibration. Default `0.5`.
 - `allow_empty`: Logical. If `FALSE` (the default), an empty prediction set is replaced by the single most probable class.
@@ -871,9 +871,9 @@ Computes the fraction of true values that fall within the prediction intervals (
 ```r
 coverage(object, y_true)
 
-coveragepredictset_reg(object, y_true)
+coverage.predictset_reg(object, y_true)
 
-coveragepredictset_class(object, y_true)
+coverage.predictset_class(object, y_true)
 ```
 
 **Arguments**

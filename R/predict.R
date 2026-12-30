@@ -45,8 +45,7 @@ predict.predictset_reg <- function(object, newdata, ...) {
     pred <- predict_reg(object$model, object$fitted_model, newdata, "newdata")
     groups_new <- check_groups_new(dots$groups_new, nrow(newdata))
     q_i <- vapply(groups_new, group_quantile_for, numeric(1),
-                  group_quantiles = object$group_quantiles,
-                  pooled_q = object$quantile)
+                  group_quantiles = object$group_quantiles)
     lower <- pred - q_i
     upper <- pred + q_i
   } else if (object$method == "weighted") {
@@ -153,8 +152,7 @@ predict.predictset_class <- function(object, newdata, ...) {
   if (object$method == "mondrian") {
     groups_new <- check_groups_new(dots$groups_new, nrow(newdata))
     q_new <- vapply(groups_new, group_quantile_for, numeric(1),
-                    group_quantiles = object$group_quantiles,
-                    pooled_q = object$quantile)
+                    group_quantiles = object$group_quantiles)
     result <- build_lac_sets(probs_new, q_new, allow_empty = allow_empty)
     object$groups_new <- groups_new
   } else if (object$method == "aps") {

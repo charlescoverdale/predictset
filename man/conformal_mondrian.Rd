@@ -32,7 +32,8 @@ position otherwise.}
 observation in \code{x}, with length equal to \code{nrow(x)}.}
 
 \item{groups_new}{A factor or character vector of group labels for each
-observation in \code{x_new}, with length equal to \code{nrow(x_new)}.}
+observation in \code{x_new}, with length equal to \code{nrow(x_new)}. A group that is not
+in \code{groups} gets an endless interval, like one with too few cases, and a warning.}
 
 \item{alpha}{Miscoverage level. Default \code{0.10}.}
 

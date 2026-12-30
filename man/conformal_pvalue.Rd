@@ -31,6 +31,10 @@ pvals <- conformal_pvalue(cal_scores, new_scores)
 print(pvals)
 
 }
+\references{
+Vovk, V., Gammerman, A. and Shafer, G. (2005).
+\emph{Algorithmic Learning in a Random World}. Springer.
+}
 \seealso{
 Other diagnostics:
 \code{\link[=conformal_compare]{conformal_compare()}},

@@ -155,3 +155,22 @@ test_that("a predictor can be called y", {
     expect_equal(r$quantile, ref$quantile)
   }
 })
+
+test_that("a model of an unknown class is predicted on the scale of the response", {
+  # Like glmmPQL, gbm and earth: predict() returns logs unless asked for the response
+  registerS3method("predict", "logs_by_default", function(object, newdata, type = c("link", "response"), ...) {
+    type <- match.arg(type)
+    stats::predict(object$glm, newdata, type = type)
+  }, envir = asNamespace("stats"))
+  registerS3method("predict", "response_by_default", function(object, newdata, type = c("response", "link"), ...) {
+    stats::predict(object$glm, newdata, type = match.arg(type))
+  }, envir = asNamespace("stats"))
+  set.seed(1)
+  d <- data.frame(a = rnorm(200))
+  d$y <- rpois(200, exp(3 + 0.4 * d$a))
+  fit <- stats::glm(y ~ a, "poisson", d)
+  wanted <- unname(stats::fitted(fit))
+  for (class in c("logs_by_default", "response_by_default")) {
+    expect_equal(predict_response(structure(list(glm = fit), class = class), d["a"]), wanted)
+  }
+})
