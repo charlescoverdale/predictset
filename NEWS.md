@@ -1,5 +1,8 @@
 # predictset (development version)
 
+* `conformal_class_split()`, deprecated since it is the same as `conformal_lac()`, is
+  gone. Use `conformal_lac()`.
+
 ## Arguments that are now needed
 
 Three functions carried on without an input that their method needs, and gave intervals
@@ -31,8 +34,7 @@ Mondrian and weighted intervals all matched. The faults were in the
 classification sets, in how a fitted model is refitted, and in `predict()` and
 the diagnostics.
 
-* `conformal_lac()`, `conformal_class_split()`, `conformal_mondrian_class()`
-  and `predict()` include classes whose score equals the quantile. The set
+* `conformal_lac()`, `conformal_mondrian_class()` and `predict()` include classes whose score equals the quantile. The set
   rule was a rearrangement of the score, and rounding dropped classes sitting
   exactly on the threshold. **Results change** for models with few distinct
   probabilities (trees, nearest neighbours, vote shares): with true

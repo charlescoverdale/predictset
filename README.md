@@ -311,7 +311,6 @@ any finite range. Those days have no bar.)
 | `conformal_aps()` | You want a default: larger sets for harder cases | Adaptive prediction sets |
 | `conformal_raps()` | There are many categories and sets get too long | Regularised adaptive prediction sets |
 | `conformal_lac()` | You want the smallest sets on average | Least ambiguous classifier |
-| `conformal_class_split()` | Deprecated: use `conformal_lac()`, which is the same | Least ambiguous classifier |
 | `conformal_mondrian_class()` | The set must be right within each group | Mondrian |
 
 ### Checking the result
