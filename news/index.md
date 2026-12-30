@@ -2,6 +2,11 @@
 
 ## predictset (development version)
 
+- `conformal_class_split()`, deprecated since it is the same as
+  [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md),
+  is gone. Use
+  [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md).
+
 ### Arguments that are now needed
 
 Three functions carried on without an input that their method needs, and
@@ -47,7 +52,6 @@ in [`predict()`](https://rdrr.io/r/stats/predict.html) and the
 diagnostics.
 
 - [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md),
-  [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md),
   [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md)
   and [`predict()`](https://rdrr.io/r/stats/predict.html) include
   classes whose score equals the quantile. The set rule was a
@@ -435,8 +439,7 @@ analysis.
   [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md),
   [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md),
   [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md),
-  [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md),
-  and
+  `conformal_class_split()`, and
   [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md);
   the default `FALSE` keeps the previous behaviour of replacing an empty
   set with the most probable class.

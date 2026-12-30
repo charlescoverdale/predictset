@@ -17,8 +17,6 @@
 
 ## Classification Methods
 
-- [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md)
-  : Split Conformal Prediction Sets for Classification
 - [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md)
   : Adaptive Prediction Sets
 - [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md)

@@ -312,7 +312,6 @@ any finite range. Those days have no bar.)
 | [`conformal_aps()`](https://charlescoverdale.github.io/predictset/reference/conformal_aps.md) | You want a default: larger sets for harder cases | Adaptive prediction sets |
 | [`conformal_raps()`](https://charlescoverdale.github.io/predictset/reference/conformal_raps.md) | There are many categories and sets get too long | Regularised adaptive prediction sets |
 | [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md) | You want the smallest sets on average | Least ambiguous classifier |
-| [`conformal_class_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_class_split.md) | Deprecated: use [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md), which is the same | Least ambiguous classifier |
 | [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md) | The set must be right within each group | Mondrian |
 
 ### Checking the result
