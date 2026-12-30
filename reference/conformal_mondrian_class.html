@@ -88,7 +88,8 @@ observation in <code>x</code>.</p></dd>
 
 <dt id="arg-groups-new">groups_new<a class="anchor" aria-label="anchor" href="#arg-groups-new"></a></dt>
 <dd><p>A factor or character vector of group labels for each
-observation in <code>x_new</code>.</p></dd>
+observation in <code>x_new</code>. For a group that is not in <code>groups</code> the set holds every
+class, as for one with too few cases, and there is a warning.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -114,6 +115,11 @@ the global random stream is restored on exit.</p></dd>
     <p>A <code>predictset_class</code> object. See <code><a href="conformal_lac.html">conformal_lac()</a></code> for
 details. The <code>method</code> component is <code>"mondrian"</code>. Additional components
 include <code>groups_new</code> and <code>group_quantiles</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Vovk, V., Gammerman, A. and Shafer, G. (2005).
+<em>Algorithmic Learning in a Random World</em>. Springer.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

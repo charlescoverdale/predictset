@@ -53,7 +53,8 @@ conformal_mondrian_class(
 - groups_new:
 
   A factor or character vector of group labels for each observation in
-  `x_new`.
+  `x_new`. For a group that is not in `groups` the set holds every
+  class, as for one with too few cases, and there is a warning.
 
 - alpha:
 
@@ -79,6 +80,11 @@ A `predictset_class` object. See
 [`conformal_lac()`](https://charlescoverdale.github.io/predictset/reference/conformal_lac.md)
 for details. The `method` component is `"mondrian"`. Additional
 components include `groups_new` and `group_quantiles`.
+
+## References
+
+Vovk, V., Gammerman, A. and Shafer, G. (2005). *Algorithmic Learning in
+a Random World*. Springer.
 
 ## See also
 

@@ -18,6 +18,25 @@ gave intervals with no coverage guarantee. They now stop and ask for it.
   Without it, every new case got the same interval, so the weights could
   not correct for the shift.
 
+### Corrections from the last check
+
+- Fitted models from
+  [`MASS::glmmPQL()`](https://rdrr.io/pkg/MASS/man/glmmPQL.html),
+  `gbm::gbm()` and `earth::earth(glm = )` are predicted on the scale of
+  the response. They were predicted on the log or logit scale, without a
+  message: for counts that average 21 the predictions averaged 3 and the
+  intervals were more than three times as wide as they should be. The
+  package now asks the
+  [`predict()`](https://rdrr.io/r/stats/predict.html) method of a class
+  it does not know which scale it uses.
+
+- [`conformal_mondrian()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian.md)
+  and
+  [`conformal_mondrian_class()`](https://charlescoverdale.github.io/predictset/reference/conformal_mondrian_class.md)
+  give a group that was not in `groups` an endless interval or every
+  class, like a group with too few cases. It got the quantile of all
+  groups together, which has no guarantee for that group.
+
 ### Bug fixes
 
 These came from checking every exported function against a second

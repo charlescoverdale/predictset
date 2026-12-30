@@ -65,9 +65,10 @@ conformal_cv(
 
 A `predictset_reg` object. See
 [`conformal_split()`](https://charlescoverdale.github.io/predictset/reference/conformal_split.md)
-for details. The `method` component is `"cv_plus"`. The object also
-stores `fold_models` (list of K fitted models), `fold_ids` (integer
-vector mapping each observation to its fold), and `residuals`
+for details. The `method` component is `"cv_plus"`. CV+ has no single
+quantile, so `quantile` is half the median width of the intervals. The
+object also stores `fold_models` (list of K fitted models), `fold_ids`
+(integer vector mapping each observation to its fold), and `residuals`
 (leave-fold-out absolute residuals), which are needed by the
 [`predict()`](https://rdrr.io/r/stats/predict.html) method to compute
 CV+ intervals for new data.

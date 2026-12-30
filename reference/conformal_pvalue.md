@@ -26,6 +26,11 @@ conformal_pvalue(scores, new_scores)
 A numeric vector of p-values, one per element of `new_scores`. Each
 p-value is in (0, 1\].
 
+## References
+
+Vovk, V., Gammerman, A. and Shafer, G. (2005). *Algorithmic Learning in
+a Random World*. Springer.
+
 ## See also
 
 Other diagnostics:

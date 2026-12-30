@@ -208,5 +208,5 @@ conformal_compare(x, y, model = y ~ ., x_new = x_new, y_new = y_new,
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.91, mean width = 7.871, time = 0.002s
-#> • cv: coverage = 0.896, mean width = 7.34, time = 0.166s
+#> • cv: coverage = 0.896, mean width = 7.34, time = 0.139s
 ```

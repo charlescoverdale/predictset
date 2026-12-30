@@ -112,6 +112,6 @@ print(comp)
 #> ── Conformal Method Comparison ─────────────────────────────────────────────────
 #> 
 #> • split: coverage = 0.92, mean width = 3.292, time = 0.005s
-#> • cv: coverage = 0.93, mean width = 3.446, time = 0.022s
+#> • cv: coverage = 0.93, mean width = 3.446, time = 0.017s
 # }
 ```

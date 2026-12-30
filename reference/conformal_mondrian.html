@@ -92,7 +92,8 @@ observation in <code>x</code>, with length equal to <code>nrow(x)</code>.</p></d
 
 <dt id="arg-groups-new">groups_new<a class="anchor" aria-label="anchor" href="#arg-groups-new"></a></dt>
 <dd><p>A factor or character vector of group labels for each
-observation in <code>x_new</code>, with length equal to <code>nrow(x_new)</code>.</p></dd>
+observation in <code>x_new</code>, with length equal to <code>nrow(x_new)</code>. A group that is not
+in <code>groups</code> gets an endless interval, like one with too few cases, and a warning.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>

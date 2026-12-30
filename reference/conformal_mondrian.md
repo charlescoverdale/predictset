@@ -51,7 +51,9 @@ conformal_mondrian(
 - groups_new:
 
   A factor or character vector of group labels for each observation in
-  `x_new`, with length equal to `nrow(x_new)`.
+  `x_new`, with length equal to `nrow(x_new)`. A group that is not in
+  `groups` gets an endless interval, like one with too few cases, and a
+  warning.
 
 - alpha:
 
