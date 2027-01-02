@@ -1,6 +1,6 @@
 ---
 title: "predictset: Conformal Prediction and Uncertainty Quantification in R"
-date: "2026-12-29"
+date: "2027-01-02"
 abstract: >
   The predictset package implements model-agnostic conformal prediction
   for regression and classification in R. It constructs prediction intervals
@@ -174,7 +174,9 @@ for each class.
 
 ## Score functions
 
-Regression methods default to absolute residuals. \code{conformal\_split()}
+Regression methods use absolute residuals as scores, apart from
+\code{conformal\_cqr()}, which uses how far the outcome lies outside its two
+quantile estimates (negative when it lies inside). \code{conformal\_split()}
 also accepts \code{score\_type = "normalized"}, which scales each residual
 by an estimate of the expected absolute residual at that point, so that the
 width of the interval follows the noise. The estimate is a linear model of the
