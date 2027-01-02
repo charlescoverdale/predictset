@@ -10,14 +10,14 @@
 Source:
 [`inst/CITATION`](https://github.com/charlescoverdale/predictset/blob/main/inst/CITATION)
 
-Coverdale C (2026). *predictset: Conformal Prediction and Uncertainty
+Coverdale C (2027). *predictset: Conformal Prediction and Uncertainty
 Quantification*. R package version 0.4.0.9000,
 <https://CRAN.R-project.org/package=predictset>.
 
     @Manual{,
       title = {predictset: Conformal Prediction and Uncertainty Quantification},
       author = {Charles Coverdale},
-      year = {2026},
+      year = {2027},
       note = {R package version 0.4.0.9000},
       url = {https://CRAN.R-project.org/package=predictset},
     }
